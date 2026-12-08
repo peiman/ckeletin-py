@@ -25,7 +25,7 @@ def classify(relative: str) -> str:
     rel = relative.replace("\\", "/")
     if rel in {"conformance-report.json", "ENFORCEMENT.md"}:
         return "generated-evidence"
-    if rel in {"RESULTS.md", "README.md", "CHANGELOG.md", "AGENTS.md"}:
+    if rel in {"RESULTS.md", "README.md", "CHANGELOG.md", "AGENTS.md", "SHOWCASE.md"}:
         return "upstream-only"
     if rel.startswith("framework/"):
         return "framework-owned"
@@ -100,7 +100,9 @@ def init_project(source: Path, dest: Path, name: str) -> list[str]:
     (dest / "AGENTS.md").write_text(_agents(name), encoding="utf-8")
     (dest / "CHANGELOG.md").write_text(FRESH_CHANGELOG, encoding="utf-8")
     (dest / "README.md").write_text(
-        f"# {name}\n\nApplication code lives in `app/`. The framework lives in `framework/`.\n",
+        f"# {name}\n\nApplication code lives in `app/`. The framework lives in `framework/`.\n\n"
+        "[![Built with ckeletin-py](https://raw.githubusercontent.com/peiman/ckeletin-py/main/logo/built-with-ckeletin-py.svg)](https://github.com/peiman/ckeletin-py)\n\n"
+        "This credit can be removed.\n",
         encoding="utf-8",
     )
     (dest / "CLAUDE.md").write_text(
