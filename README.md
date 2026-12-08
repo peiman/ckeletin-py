@@ -4,6 +4,36 @@ The Python implementation of the ckeletin spec. It is the frame for a bespoke Py
 
 This checkout is local. The spec stays 0.13.1.
 
+## Built with ckeletin-py? Show it
+
+[![Built with ckeletin-py](https://raw.githubusercontent.com/peiman/ckeletin-py/main/logo/built-with-ckeletin-py.svg)](https://github.com/peiman/ckeletin-py)
+
+This credit can be removed.
+
+The image means this project is built on ckeletin-py. It does not mean ckeletin-py endorsed or reviewed the project. Use the image unchanged and link it to the repository above. The badge is a credit, not the licence notice.
+
+Markdown:
+
+```markdown
+[![Built with ckeletin-py](https://raw.githubusercontent.com/peiman/ckeletin-py/main/logo/built-with-ckeletin-py.svg)](https://github.com/peiman/ckeletin-py)
+```
+
+HTML:
+
+```html
+<a href="https://github.com/peiman/ckeletin-py">
+  <img src="https://raw.githubusercontent.com/peiman/ckeletin-py/main/logo/built-with-ckeletin-py.svg" alt="Built with ckeletin-py" height="20">
+</a>
+```
+
+Plain text, for a file nobody renders:
+
+```text
+Built with ckeletin-py · https://github.com/peiman/ckeletin-py
+```
+
+Projects that use it are listed in [SHOWCASE.md](SHOWCASE.md).
+
 ## Run
 
 ```sh
