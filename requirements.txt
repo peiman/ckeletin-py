@@ -1,2 +1,3 @@
 import-linter==2.16
 coverage==7.13.5
+pytest==9.2.0

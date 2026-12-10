@@ -60,7 +60,7 @@ This is a Python CLI. Application code is `app/`. The framework tree is `framewo
 ## Commands
 
 - Build with `python -m compileall -q app framework`.
-- Test with `python -m unittest discover -s tests`.
+- Test with `python -m pytest`.
 - Check with `python -m app check`.
 - `python -m app update --upstream PATH` replaces `framework/` only.
 

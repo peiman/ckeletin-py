@@ -11,7 +11,7 @@ The spec pin is 0.13.1. This tree has not been checked against spec 0.14.0.
 ```sh
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
-.venv/bin/python -m unittest discover -s tests
+.venv/bin/python -m pytest
 .venv/bin/python -m app check
 ```
 

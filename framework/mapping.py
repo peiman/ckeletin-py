@@ -308,8 +308,8 @@ CLAIMS: dict[str, dict] = {
     ),
     "CKSPEC-TEST-003": claim(
         "script",
-        "framework/checks/mocks.py::find_mock_violations rejects unittest.mock and pytest_mock under tests/. The tests use real functions and temporary directories.",
-        "import unittest is the runner and is not a violation. A hand-rolled fake is not a mock generator and is not flagged.",
+        "framework/checks/gate.py runs pytest. framework/checks/mocks.py::find_mock_violations rejects unittest.mock and pytest_mock under tests/. The tests use real functions and temporary directories.",
+        "pytest is the runner. import unittest is not a violation. A hand-rolled fake is not a mock generator and is not flagged.",
         ["framework/checks/mocks.py::find_mock_violations"],
         ["tests/test_docs.py::DocsTest.test_mock_import_is_rejected"],
     ),
