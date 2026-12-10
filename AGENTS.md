@@ -16,7 +16,7 @@ This repository is the Python implementation of the ckeletin spec. It is the fra
 ## Commands
 
 - Build with `python -m compileall -q app framework`.
-- Test with `python -m unittest discover -s tests`.
+- Test with `python -m pytest`.
 - Check with `python -m app check`.
 - `python -m app` runs the default command.
 - `python -m app version` prints version, commit, date, and dirty.

@@ -112,10 +112,9 @@ class ConformTest(unittest.TestCase):
             tests = root / "tests"
             tests.mkdir()
             (tests / "test_sample.py").write_text(
-                "import sample\nimport unittest\n\n"
-                "class T(unittest.TestCase):\n"
-                "    def test_used(self):\n"
-                "        self.assertEqual(sample.used(), 1)\n",
+                "import sample\n\n"
+                "def test_used():\n"
+                "    assert sample.used() == 1\n",
                 encoding="utf-8",
             )
             (root / ".coveragerc").write_text(

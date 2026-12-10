@@ -486,7 +486,7 @@
         "framework/checks/mocks.py::find_mock_violations"
       ],
       "enforcement_level": "script",
-      "evidence": "framework/checks/mocks.py::find_mock_violations rejects unittest.mock and pytest_mock under tests/. The tests use real functions and temporary directories.",
+      "evidence": "framework/checks/gate.py runs pytest. framework/checks/mocks.py::find_mock_violations rejects unittest.mock and pytest_mock under tests/. The tests use real functions and temporary directories.",
       "status": "met",
       "violation_evidence": null,
       "violation_tests": [
@@ -721,7 +721,7 @@
     },
     {
       "id": "CKSPEC-TEST-003",
-      "reason": "import unittest is the runner and is not a violation. A hand-rolled fake is not a mock generator and is not flagged."
+      "reason": "pytest is the runner. import unittest is not a violation. A hand-rolled fake is not a mock generator and is not flagged."
     },
     {
       "id": "CKSPEC-TEST-004",

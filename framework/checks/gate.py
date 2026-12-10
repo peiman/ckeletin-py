@@ -47,10 +47,7 @@ def coverage_failures(root: Path) -> list[str]:
         "run",
         f"--rcfile={rc}",
         "-m",
-        "unittest",
-        "discover",
-        "-s",
-        "tests",
+        "pytest",
     ]
     run = subprocess.run(command, cwd=root, env=env, capture_output=True, text=True, check=False)
     if run.returncode != 0:

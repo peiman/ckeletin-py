@@ -126,12 +126,12 @@ class DocsTest(unittest.TestCase):
                 ["tests/test_bad.py:1: mock framework import"],
             )
 
-    def test_unittest_itself_is_allowed(self) -> None:
+    def test_the_runner_import_is_allowed(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             tests = root / "tests"
             tests.mkdir()
-            (tests / "test_ok.py").write_text("import unittest\n", encoding="utf-8")
+            (tests / "test_ok.py").write_text("import pytest\n", encoding="utf-8")
             self.assertEqual(find_mock_violations(root), [])
 
     def _changelog(self, text: str) -> list[str]:

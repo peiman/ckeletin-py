@@ -45,7 +45,7 @@ A rung below compile-time is recorded here. The requirement itself is unchanged.
 | CKSPEC-OUT-006 | met | test | The values come from a version file and from git. A dirty tree is reported. It is not compared to a published release. |
 | CKSPEC-TEST-001 | met | honor-system | Test-first order is not recoverable after the files exist. The rule is documented and unenforced. |
 | CKSPEC-TEST-002 | met | script | Statement coverage is the floor. Branch coverage is not configured. The .coveragerc file has no exclude_lines and no omit. |
-| CKSPEC-TEST-003 | met | script | import unittest is the runner and is not a violation. A hand-rolled fake is not a mock generator and is not flagged. |
+| CKSPEC-TEST-003 | met | script | pytest is the runner. import unittest is not a violation. A hand-rolled fake is not a mock generator and is not flagged. |
 | CKSPEC-TEST-004 | met | honor-system | Atomic commits cannot be proven from the current tree. The rule is documented and unenforced. |
 | CKSPEC-UPD-001 | met | test | A network remote that cannot be fetched in a few seconds is reported as unavailable. The notice does not guess a version. |
 | CKSPEC-UPD-002 | met | test | REWRITTEN_NAMES in framework/update.py is empty because this framework does not rewrite paths during an update. |
