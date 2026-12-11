@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- The README opens like the Go and Rust pages: the banner, a short account of the tree, then the credit, then how to run it.
 - The banner skull no longer has a hole where the green field showed through, and PY uses the same pixel letters as CKELETIN.
 - The test runner is pytest. `unittest.mock` and `pytest_mock` stay forbidden.
 - The banner and the large mark use the snake-through-the-ribs skeleton on a transparent field. The wordmark is green and sits on the right.
