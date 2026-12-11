@@ -1,31 +1,52 @@
-# ckeletin-py
+<div align="center">
 
 ![ckeletin-py](logo/ckeletin-py-banner.png)
 
-The Python implementation of the ckeletin spec. It is the frame for a bespoke Python CLI: the same requirements Go and Rust meet, with Python tools. Each requirement's enforcement rung is recorded in `ENFORCEMENT.md` and `conformance-report.json`. A lower rung is a recorded fact. It is not a smaller requirement.
+**The Python frame for a bespoke CLI. The same spec Go and Rust meet, checked with Python tools.**
 
-The spec pin is 0.13.1. This tree has not been checked against spec 0.14.0.
+[![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![Spec](https://img.shields.io/badge/spec-0.13.1-blueviolet)](https://github.com/peiman/ckeletin)
 
-## Run
+</div>
 
-```sh
-python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
-.venv/bin/python -m pytest
-.venv/bin/python -m app check
+The spec pin is 0.13.1. This tree has not been checked against spec 0.14.0. The version in `VERSION` is 0.1.0. There is no application release yet. The large mark is [logo/ckeletin-py-logo-large.png](logo/ckeletin-py-logo-large.png).
+
+---
+
+## TL;DR
+
+ckeletin-py is the Python implementation of the ckeletin spec. It is the frame a bespoke Python CLI starts from. Each requirement's enforcement rung is recorded in `ENFORCEMENT.md` and `conformance-report.json`. A lower rung is a recorded fact. It is not a smaller requirement.
+
+- **The framework updates on its own** — `python -m app update --upstream PATH` replaces `framework/` and leaves `app/` byte for byte
+- **The layers stay apart** — argparse is imported only in `app/commands/`. `app/logic/` returns data and does not print
+- **The check is one command** — `python -m app check` runs the release gate. Statement coverage of `app` and `framework` has a floor of 85 percent
+- **Tests use pytest** — `unittest.mock` and `pytest_mock` are rejected
+
+## What You Get
+
+ckeletin-py is both a **scaffold** (start a project from this tree) and a **framework** (`framework/` is replaced by an update):
+
+```
+my-app/
+├── framework/              # FRAMEWORK — an update replaces this tree
+│   ├── config.py           # config keys
+│   ├── output.py           # stdout, stderr, and the audit log
+│   ├── conform.py          # conformance check
+│   └── scaffold.py         # writes a derived project
+│
+├── app/
+│   ├── __main__.py         # entry — calls the command layer
+│   ├── commands/           # YOUR commands — argparse lives only here
+│   ├── logic/              # YOUR business logic
+│   └── public/             # YOUR public surface
+├── tests/                  # YOUR checks
+├── ckeletin-project.toml   # YOUR defaults
+└── VERSION                 # the version an update compares
 ```
 
-`python -m app` prints the configured message.
+**The scaffold** starts a project from this tree. It writes a fresh README, `AGENTS.md`, and changelog, and it does not copy `SHOWCASE.md` or `RESULTS.md`.
 
-## Layout
-
-- `app/__main__.py` is the entry.
-- `app/commands/` is the only layer that imports argparse.
-- `app/logic/` is business logic.
-- `app/public/` is the public surface.
-- `framework/` is replaced by `python -m app update --upstream PATH`.
-
-The 2026-11-09 four-check probe is recorded in [RESULTS.md](RESULTS.md). `lint-imports` still has to be run with its working directory at the package root.
+**The framework** keeps working: config keys, output, the conformance check, and the update that replaces `framework/` only.
 
 ## Built with ckeletin-py? Show it
 
@@ -55,4 +76,27 @@ Plain text, for a file nobody renders:
 Built with ckeletin-py · https://github.com/peiman/ckeletin-py
 ```
 
-Projects that use it are listed in [SHOWCASE.md](SHOWCASE.md). The picture at the top is the logo. The large mark is [logo/ckeletin-py-logo-large.png](logo/ckeletin-py-logo-large.png).
+Projects that use it are listed in [SHOWCASE.md](SHOWCASE.md).
+
+---
+
+## Run
+
+```sh
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+.venv/bin/python -m pytest
+.venv/bin/python -m app check
+```
+
+`python -m app` prints the configured message.
+
+## Layout
+
+- `app/__main__.py` is the entry.
+- `app/commands/` is the only layer that imports argparse.
+- `app/logic/` is business logic.
+- `app/public/` is the public surface.
+- `framework/` is replaced by `python -m app update --upstream PATH`.
+
+The 2026-11-09 four-check probe is recorded in [RESULTS.md](RESULTS.md). `lint-imports` still has to be run with its working directory at the package root.
