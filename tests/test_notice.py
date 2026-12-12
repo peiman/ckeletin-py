@@ -26,6 +26,10 @@ def _derived(root: Path, version: str = "0.1.0") -> None:
 
 
 class NoticeTest(unittest.TestCase):
+    def setUp(self) -> None:
+        # Each case chooses its own mode, including when run on GitHub Actions.
+        self.enterContext(temporary_env(CI=None, GITHUB_ACTIONS=None, CKELETIN_NO_UPDATE_NOTICE=None))
+
     def test_disabled(self) -> None:
         with temporary_env(CKELETIN_NO_UPDATE_NOTICE="1"):
             notice = look_for_update(ROOT)
@@ -43,7 +47,10 @@ class NoticeTest(unittest.TestCase):
             upstream = Path(tmp)
             (upstream / "framework").mkdir()
             (upstream / "framework" / "VERSION").write_text("9.0.0\n", encoding="utf-8")
-            notice = look_for_update(ROOT, upstream)
+            reference = upstream / "reference"
+            reference.mkdir()
+            (reference / "ckeletin-project.toml").write_text('role = "implementation"\nname = "ckeletin-py"\n')
+            notice = look_for_update(reference, upstream)
         self.assertEqual(notice.reason, "upstream")
         self.assertFalse(notice.shown)
 
@@ -69,7 +76,7 @@ class NoticeTest(unittest.TestCase):
         self.assertIn("0.2.0", notice.prose())
         self.assertIn("python -m app update", notice.prose())
         self.assertTrue(notice.as_dict()["update_available"])
-        self.assertEqual(notice.as_dict()["command"], "python -m app update")
+        self.assertEqual(notice.as_dict()["command"], "python -m app update --upstream PATH")
 
     def test_prerelease_is_not_newer(self) -> None:
         self.assertTrue(is_newer("1.2.3", "1.2.3-rc.1"))

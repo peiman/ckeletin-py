@@ -91,6 +91,23 @@ python3 -m venv .venv
 
 `python -m app` prints the configured message.
 
+## Start a project
+
+From a clean source checkout with the environment above, choose an empty directory outside the checkout.
+
+```sh
+.venv/bin/python -m framework.scaffold ../demo
+cd ../demo
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+.venv/bin/python -m app check
+.venv/bin/python -m app --output json catalog
+```
+
+The catalog names the project `demo`. Initialize version control in the project and commit the files, including `.ckeletin-imported`. That file records the source revision so the first update works even before a release tag exists.
+
+Point `--upstream` at a local source checkout that contains the recorded revision. Preview with `python -m app update --upstream PATH --check` and apply with `python -m app update --upstream PATH`. Review and commit the updated framework and import record together.
+
 ## Layout
 
 - `app/__main__.py` is the entry.

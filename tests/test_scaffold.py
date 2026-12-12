@@ -11,7 +11,7 @@ from framework.checks.changelog import find_changelog_violations
 from framework.conform import run_conform
 from framework.release import release_gate
 from framework.scaffold import classify, init_project
-from tests.support import ROOT
+from tests.support import ROOT, copy_project
 
 
 class ScaffoldTest(unittest.TestCase):
@@ -24,7 +24,11 @@ class ScaffoldTest(unittest.TestCase):
     def test_init_drops_upstream_truth(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             dest = Path(tmp) / "demo"
-            removed = init_project(ROOT, dest, "demo")
+            source = Path(tmp) / "source"
+            copy_project(source)
+            for name in ("RESULTS.md", "SHOWCASE.md"):
+                (source / name).write_text("upstream only")
+            removed = init_project(source, dest, "demo")
             self.assertIn("RESULTS.md", removed)
             self.assertIn("AGENTS.md", removed)
             self.assertIn("SHOWCASE.md", removed)

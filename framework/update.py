@@ -10,10 +10,12 @@ from __future__ import annotations
 import shutil
 import subprocess
 import sys
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
 REWRITTEN_NAMES: frozenset[str] = frozenset()
+IMPORTED = ".ckeletin-imported"
 
 
 def _files(root: Path) -> dict[str, bytes]:
@@ -31,7 +33,9 @@ def _files(root: Path) -> dict[str, bytes]:
     return found
 
 
-def replace_framework(project: Path, upstream: Path, *, quiet: bool = False) -> int:
+def replace_framework(
+    project: Path, upstream: Path, *, quiet: bool = False, revision: str | None = None
+) -> int:
     project = project.resolve()
     upstream = upstream.resolve()
     dest = project / "framework"
@@ -50,29 +54,32 @@ def replace_framework(project: Path, upstream: Path, *, quiet: bool = False) -> 
         return 1
 
     before = _files(app)
-    tmp = project / ".framework-next"
-    backup = project / ".framework-old"
-    if tmp.exists():
-        shutil.rmtree(tmp)
+    # Use a unique directory on the same filesystem for atomic renames.
+    # If rollback itself ever fails, leave the original in backup for recovery.
+    staging = Path(tempfile.mkdtemp(prefix=".ckeletin-update-", dir=project))
+    tmp, backup = staging / "next", staging / "previous"
     try:
         shutil.copytree(
-            upstream,
-            tmp,
-            symlinks=False,
+            upstream, tmp, symlinks=True,
             ignore=shutil.ignore_patterns("__pycache__", "*.pyc"),
         )
-        if backup.exists():
-            shutil.rmtree(backup)
+        pin = staging / "revision"
+        if revision is not None:
+            pin.write_text(revision + "\n", encoding="utf-8")
         dest.rename(backup)
         try:
             tmp.rename(dest)
-        except Exception:
+            if revision is not None:
+                pin.replace(project / IMPORTED)
+        except BaseException:
+            if dest.exists():
+                dest.rename(tmp)
             backup.rename(dest)
             raise
         shutil.rmtree(backup)
     finally:
-        if tmp.exists():
-            shutil.rmtree(tmp)
+        if not backup.exists():
+            shutil.rmtree(staging)
 
     after = _files(app)
     if before != after:
@@ -136,8 +143,6 @@ def _extract(repo: Path, ref: str, dest: Path) -> str | None:
     )
     if raw.returncode != 0:
         return raw.stderr.decode(errors="replace").strip() or f"cannot read {ref}"
-    if dest.exists():
-        shutil.rmtree(dest)
     dest.mkdir(parents=True)
     untar = subprocess.run(
         ["tar", "-x", "-C", str(dest)],
@@ -146,7 +151,6 @@ def _extract(repo: Path, ref: str, dest: Path) -> str | None:
         check=False,
     )
     if untar.returncode != 0 or not (dest / "framework").is_dir():
-        shutil.rmtree(dest, ignore_errors=True)
         return "upstream framework tree is missing"
     return None
 
@@ -191,16 +195,23 @@ def perform(
     if not local.is_dir():
         return UpdateResult(before, before, False, True, False, "", "framework tree is missing")
 
-    target = ref or _default_ref(upstream_repo)
+    pin = project / IMPORTED
+    state = _git(project, "status", "--porcelain", "--", IMPORTED)
+    if state.returncode:
+        return UpdateResult(before, before, False, True, False, "", "cannot read git status")
+    if state.stdout.strip() or pin.is_symlink() or (pin.exists() and not pin.is_file()):
+        return UpdateResult(before, before, False, True, False, "", "stopped: local import record")
+    if pin.is_file() and not recorded_ref:
+        recorded_ref = pin.read_text(encoding="utf-8").strip()
+        if not recorded_ref:
+            return UpdateResult(before, before, False, True, False, "", "stopped: empty import record")
     recorded = recorded_ref or f"v{before}"
-    baseline_dir = project / ".framework-baseline"
-    error = _extract(upstream_repo, recorded, baseline_dir)
-    if error is not None:
-        if baseline_dir.exists():
-            shutil.rmtree(baseline_dir)
-        return UpdateResult(before, before, False, True, False, "", error)
-    difference = tree_diff(local, baseline_dir / "framework")
-    shutil.rmtree(baseline_dir)
+    with tempfile.TemporaryDirectory() as scratch:
+        baseline = Path(scratch) / "baseline"
+        error = _extract(upstream_repo, recorded, baseline)
+        if error is not None:
+            return UpdateResult(before, before, False, True, False, "", error)
+        difference = tree_diff(local, baseline / "framework")
 
     dirty = framework_status(project)
     if dirty is None:
@@ -214,8 +225,7 @@ def perform(
         )
 
     # A committed difference stops a replacement. A dry run reports it and
-    # changes nothing. A compatibility check applies the candidate and then
-    # restores the tree, including that difference.
+    # changes nothing. Compatibility checks run in an isolated project copy.
     if difference and not discard and not dry_run and not compatibility:
         return UpdateResult(
             before,
@@ -227,34 +237,33 @@ def perform(
             "stopped: committed local framework difference",
         )
 
-    candidate_dir = project / ".framework-candidate"
-    extract_error = _extract(upstream_repo, target, candidate_dir)
-    if extract_error is not None:
-        if candidate_dir.exists():
-            shutil.rmtree(candidate_dir)
-        return UpdateResult(before, before, False, True, False, difference, extract_error)
-    candidate = candidate_dir / "framework"
-    after = _version_of(candidate)
-
-    if dry_run:
-        shutil.rmtree(candidate_dir)
-        message = f"dry run: {before} -> {after}; nothing replaced"
-        if difference:
-            message += "; local difference"
-        return UpdateResult(before, after, False, False, False, difference, message)
-
-    snapshot = _files(local)
-    code = replace_framework(project, candidate, quiet=True)
-    shutil.rmtree(candidate_dir, ignore_errors=True)
-    if code != 0:
-        return UpdateResult(before, before, False, True, False, difference, "framework replace failed")
-
-    if compatibility:
-        _restore(local, snapshot)
-        message = f"compatibility check: {before} -> {after}; framework tree restored"
-        if difference:
-            message += "; local difference restored"
-        return UpdateResult(before, after, False, False, False, difference, message)
+    target = ref or _default_ref(upstream_repo)
+    resolved = _git(upstream_repo, "rev-parse", "--verify", "--end-of-options", f"{target}^{{commit}}")
+    if resolved.returncode:
+        return UpdateResult(before, before, False, True, False, difference, f"unknown ref: {target}")
+    revision = resolved.stdout.strip()
+    with tempfile.TemporaryDirectory() as scratch:
+        preview = Path(scratch) / "project"
+        error = _extract(upstream_repo, revision, preview)
+        if error is not None:
+            return UpdateResult(before, before, False, True, False, difference, error)
+        candidate = preview / "framework"
+        after = _version_of(candidate)
+        if dry_run:
+            message = f"dry run: {before} -> {after}; nothing replaced"
+            if difference:
+                message += "; local difference"
+            return UpdateResult(before, after, False, False, False, difference, message)
+        error = _check_candidate(project, preview)
+        if error:
+            return UpdateResult(before, after, False, True, False, difference, error)
+        if compatibility:
+            message = f"compatibility check: {before} -> {after}; project unchanged"
+            if difference:
+                message += "; local difference preserved"
+            return UpdateResult(before, after, False, False, False, difference, message)
+        if replace_framework(project, candidate, quiet=True, revision=revision):
+            return UpdateResult(before, before, False, True, False, difference, "framework replace failed")
 
     message = f"framework replaced: {before} -> {after}"
     discarded = bool(difference and discard)
@@ -263,14 +272,22 @@ def perform(
     return UpdateResult(before, after, True, False, discarded, difference, message)
 
 
-def _restore(dest: Path, snapshot: dict[str, bytes]) -> None:
-    if dest.exists():
-        shutil.rmtree(dest)
-    dest.mkdir()
-    for name, payload in snapshot.items():
-        path = dest / name
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(payload)
+def _check_candidate(project: Path, preview: Path) -> str | None:
+    """Compile the consumer against the candidate and exercise its entry point."""
+    shutil.copytree(project / "app", preview / "app", ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+    for name in ("ckeletin-project.toml", "VERSION"):
+        if (project / name).is_file():
+            shutil.copyfile(project / name, preview / name)
+    commands = [["compileall", "-q", "app", "framework"]]
+    if (preview / "app" / "__main__.py").is_file():
+        commands.append(["app", "--output", "json", "catalog"])
+    for args in commands:
+        result = subprocess.run(
+            [sys.executable, "-m", *args], cwd=preview, capture_output=True, text=True, check=False,
+        )
+        if result.returncode:
+            return "compatibility check failed: " + (result.stderr or result.stdout).strip()
+    return None
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -35,7 +35,8 @@ class InProcessCliTest(unittest.TestCase):
                 self.assertEqual(main(["conform"]), 0)
                 self.assertEqual(main(["release"]), 0)
                 self.assertEqual(main(["check"]), 0)
-                self.assertEqual(main(["update"]), 1)
+                with self.assertRaises(SystemExit):
+                    main(["update"])
                 self.assertEqual(conform_main([]), 0)
                 self.assertEqual(release_main([]), 0)
                 self.assertEqual(conform_main(["--write"]), 0)
@@ -78,7 +79,8 @@ class InProcessCliTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "ckeletin-project.toml").write_text("role = [\n", encoding="utf-8")
-            notice = look_for_update(root)
+            with temporary_env(CI=None, GITHUB_ACTIONS=None, CKELETIN_NO_UPDATE_NOTICE=None):
+                notice = look_for_update(root)
         self.assertEqual(notice.reason, "unavailable")
 
     def test_fetch_reads_a_bare_remote(self) -> None:

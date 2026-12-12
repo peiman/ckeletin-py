@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- A failed output flush leaves no success record in the audit log.
+
+- Updates preserve consumer files, use a recorded import revision and check compatibility in a temporary project. Stopped updates and invalid configuration return errors in JSON mode.
+- Derived projects use their own name and keep reference evidence out of their first check. Release checks reject unmet requirements.
+
+### Added
+
+- CI checks the reference release verdict at the existing spec pin and runs the first project check on a new Python scaffold.
+
+- Run `python -m framework.scaffold ../demo` from the checkout to create a named project in an empty directory.
+
 - The README opens like the Go and Rust pages: the banner, a short account of the tree, then the credit, then how to run it.
 - The banner skull no longer has a hole where the green field showed through, and PY uses the same pixel letters as CKELETIN.
 - The test runner is pytest. `unittest.mock` and `pytest_mock` stay forbidden.

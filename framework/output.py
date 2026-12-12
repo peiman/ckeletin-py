@@ -68,6 +68,9 @@ def render(
     blob = _envelope(command, data, err_obj)
     try:
         _write_user(text, blob, settings, out, err)
+        # A buffered write can succeed before the operating system sees it.
+        stream = err if err_obj and settings.value(KEY_APP_OUTPUT_FORMAT) != "json" else out
+        stream.flush()
     except OSError:
         handle.close()
         return 1

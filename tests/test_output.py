@@ -160,6 +160,18 @@ class OutputTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertEqual(written, [])
 
+    def test_user_flush_failure_does_not_log_success(self) -> None:
+        class Buffered(StringIO):
+            def flush(self) -> None:
+                raise BrokenPipeError("consumer closed")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            code = render(command="hello", data={"message": "hello"},
+                          text="hello", settings=load(root), out=Buffered())
+            self.assertNotEqual(code, 0)
+            self.assertFalse(any(p.read_bytes() for p in root.rglob("*.log")))
+
     def test_flag_beats_config(self) -> None:
         env = os.environ.copy()
         env["PYTHONPATH"] = str(ROOT)

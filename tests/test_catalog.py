@@ -50,7 +50,7 @@ class CatalogTest(unittest.TestCase):
                     ROOT,
                     env,
                 )
-            self.assertEqual(proc.returncode, 0, command.name + "\n" + proc.stdout + proc.stderr)
+            self.assertEqual(proc.returncode, 1 if command.name == "update" else 0, command.name + "\n" + proc.stdout + proc.stderr)
             body = json.loads(proc.stdout)
             self.assertEqual(body["command"], command.name)
             self.assertIn("data", body)

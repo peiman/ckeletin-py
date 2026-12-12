@@ -7,16 +7,20 @@ import sys
 import tomllib
 from pathlib import Path
 
-from framework.config import load
-from framework.project import REFERENCE_NAME
-from framework.output import write_status
+from framework.config import KEY_APP_OUTPUT_FORMAT, REGISTRY, Settings, load
+from framework.project import REFERENCE_NAME, read_identity
+from framework.output import render
 
 from app.commands.surface import command_list
 
 
 def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
-    parser = argparse.ArgumentParser(prog=REFERENCE_NAME)
+    try:
+        name = read_identity(Path.cwd()).name or REFERENCE_NAME
+    except (OSError, tomllib.TOMLDecodeError):
+        name = REFERENCE_NAME
+    parser = argparse.ArgumentParser(prog=name)
     parser.add_argument("--output", choices=("text", "json"))
     parser.add_argument("--config")
     sub = parser.add_subparsers(dest="command")
@@ -37,9 +41,10 @@ def main(argv: list[str] | None = None) -> int:
     config_path = Path(namespace.config) if namespace.config else None
     try:
         settings = load(Path.cwd(), output=namespace.output, config_path=config_path)
-    except (KeyError, tomllib.TOMLDecodeError) as exc:
+    except (KeyError, OSError, tomllib.TOMLDecodeError) as exc:
         message = exc.args[0] if exc.args else "invalid configuration"
-        write_status(f"{message}\n")
+        fallback = Settings(Path.cwd(), {**REGISTRY, KEY_APP_OUTPUT_FORMAT: namespace.output or "text"})
+        render(command=namespace.command, data=None, text="", settings=fallback, error=("config", str(message)))
         return 2
     chosen = next(command for command in commands if command.name == namespace.command)
     return chosen.run(settings, namespace)

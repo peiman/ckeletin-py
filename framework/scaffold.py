@@ -4,7 +4,11 @@ from __future__ import annotations
 
 import re
 import shutil
+import subprocess
+import sys
 from pathlib import Path
+
+from framework.update import IMPORTED
 
 SKIP_DIRS = {".git", ".venv", "__pycache__", "logs", "htmlcov"}
 
@@ -80,6 +84,11 @@ def init_project(source: Path, dest: Path, name: str) -> list[str]:
     """Copy source into dest. Drop reference-only truth and mark the project derived."""
     if not re.fullmatch(r"[A-Za-z0-9._-]+", name):
         raise ValueError("project name must be a single token")
+    source, dest = source.resolve(), dest.resolve()
+    if source in dest.parents or dest == source:
+        raise ValueError("choose a destination outside the source checkout")
+    if dest.exists() and (not dest.is_dir() or any(dest.iterdir())):
+        raise ValueError("destination must be empty")
     removed: list[str] = []
     for path in sorted(source.rglob("*")):
         if not path.is_file():
@@ -109,4 +118,33 @@ def init_project(source: Path, dest: Path, name: str) -> list[str]:
         "# Claude Code\n\nProject rules live in [AGENTS.md](AGENTS.md).\n",
         encoding="utf-8",
     )
+    # A source checkout may have no release tag. Record the exact revision.
+    if (source / ".git").exists():
+        revision = subprocess.run(
+            ["git", "-C", str(source), "rev-parse", "--verify", "HEAD"],
+            text=True, capture_output=True, check=False,
+        )
+        if revision.returncode == 0:
+            with (dest / IMPORTED).open("x", encoding="utf-8") as pin:
+                pin.write(revision.stdout)
+    elif (source / IMPORTED).is_file():
+        shutil.copyfile(source / IMPORTED, dest / IMPORTED)
     return removed
+
+
+def main(argv: list[str]) -> int:
+    if len(argv) != 1:
+        print("usage: python -m framework.scaffold DESTINATION", file=sys.stderr)
+        return 2
+    dest = Path(argv[0]).resolve()
+    try:
+        init_project(Path(__file__).resolve().parents[1], dest, dest.name)
+    except (OSError, ValueError) as exc:
+        print(str(exc), file=sys.stderr)
+        return 1
+    print(f"Created {dest}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))

@@ -12,7 +12,7 @@ from framework.checks.gate import coverage_failures, static_failures
 from framework.conform import feedback_for, generate, run_conform
 from framework.mapping import CLAIMS
 from framework.release import release_gate
-from tests.support import ROOT
+from tests.support import ROOT, copy_project
 
 
 class ConformTest(unittest.TestCase):
@@ -88,16 +88,15 @@ class ConformTest(unittest.TestCase):
         self.assertEqual(code, 0, message)
 
     def test_release_refuses_drift(self) -> None:
-        path = ROOT / "conformance-report.json"
-        original = path.read_text(encoding="utf-8")
-        try:
-            path.write_text(original + "\n", encoding="utf-8")
-            code, message = release_gate(ROOT)
+        with tempfile.TemporaryDirectory() as tmp:
+            reference = Path(tmp) / "reference"
+            copy_project(reference)
+            (reference / "ckeletin-project.toml").write_text('role = "implementation"\nname = "ckeletin-py"\n')
+            (reference / "conformance-report.json").write_text("stale")
+            code, message = release_gate(reference)
             self.assertNotEqual(code, 0)
             self.assertIn("refused", message)
             self.assertIn("drift", message)
-        finally:
-            path.write_text(original, encoding="utf-8")
 
     def test_static_gate_passes_here(self) -> None:
         self.assertEqual(static_failures(ROOT), [])

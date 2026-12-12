@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from framework.config import Settings
-from framework.project import REFERENCE_NAME
+from framework.project import REFERENCE_NAME, read_identity
 from framework.output import render
 
 from app.commands.surface import GLOBAL_FLAGS, Command, Flag, command_list
@@ -31,9 +31,9 @@ def _command(command: Command) -> dict:
     }
 
 
-def payload() -> dict:
+def payload(name: str = REFERENCE_NAME) -> dict:
     return {
-        "name": REFERENCE_NAME,
+        "name": name,
         "description": "A ckeletin CLI.",
         "global_flags": [_flag(flag) for flag in GLOBAL_FLAGS],
         "commands": [_command(command) for command in command_list()],
@@ -41,6 +41,6 @@ def payload() -> dict:
 
 
 def run(settings: Settings, ns=None) -> int:
-    body = payload()
+    body = payload(read_identity(settings.root).name or REFERENCE_NAME)
     names = ", ".join(command["name"] for command in body["commands"])
     return render(command="catalog", data=body, text=f"{names}\n", settings=settings)
