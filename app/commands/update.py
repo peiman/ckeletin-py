@@ -27,4 +27,7 @@ def run(settings: Settings, ns=None) -> int:
         compatibility=bool(ns.check),
         discard=bool(ns.discard),
     )
+    if result.stopped:
+        details = f"{result.message}\n{result.difference}".strip()
+        return render(command="update", data=None, text="", settings=settings, error=("update_stopped", details))
     return render(command="update", data=result.as_dict(), text=f"{result.message}\n", settings=settings)

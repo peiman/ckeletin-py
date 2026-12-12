@@ -54,9 +54,9 @@ def command_list() -> tuple[Command, ...]:
             run_update,
             (
                 Flag("--ref", False, True, description="upstream ref"),
-                Flag("--upstream", False, True, description="upstream repository"),
+                Flag("--upstream", True, True, description="upstream repository"),
                 Flag("--dry-run", False, False),
-                Flag("--check", False, False, description="apply the candidate, then restore"),
+                Flag("--check", False, False, description="check the candidate in a temporary project"),
                 Flag("--discard", False, False, description="discard a committed local difference"),
             ),
         ),

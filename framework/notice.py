@@ -11,7 +11,7 @@ from pathlib import Path
 from framework.project import read_identity
 from framework.semver import is_newer
 
-UPDATE_COMMAND = "python -m app update"
+UPDATE_COMMAND = "python -m app update --upstream PATH"
 
 
 @dataclass(frozen=True)

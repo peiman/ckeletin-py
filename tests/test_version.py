@@ -32,11 +32,14 @@ class VersionTest(unittest.TestCase):
         proc = run([sys.executable, "-m", "app", "version"], ROOT)
         self.assertEqual(proc.returncode, 0, proc.stderr)
         lines = proc.stdout.splitlines()
-        self.assertEqual(lines[0], "0.1.0")
+        self.assertEqual(lines[0], (ROOT / "VERSION").read_text().strip())
         self.assertTrue(lines[1].startswith("commit: "))
         self.assertNotEqual(lines[1].split(": ", 1)[1], "")
         self.assertTrue(lines[2].startswith("date: "))
-        self.assertIn(lines[3], {"dirty: true", "dirty: false"})
+        if (ROOT / ".git").exists():
+            self.assertIn(lines[3], {"dirty: true", "dirty: false"})
+        else:
+            self.assertEqual(lines[1:], ["commit: unknown", "date: unknown", "dirty: unknown"])
 
 
 if __name__ == "__main__":

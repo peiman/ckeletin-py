@@ -198,6 +198,9 @@ def run_conform(root: Path) -> tuple[int, str]:
     report, audit, errors = generate(root)
     if errors:
         return 1, "conform refused: " + "; ".join(errors)
+    unmet = [key for key, claim in CLAIMS.items() if claim.get("status") != "met"]
+    if unmet:
+        return 1, "conform refused: unmet requirements " + ", ".join(sorted(unmet))
     report_path = root / "conformance-report.json"
     audit_path = root / "ENFORCEMENT.md"
     disk_report = report_path.read_text(encoding="utf-8") if report_path.is_file() else ""
@@ -208,6 +211,8 @@ def run_conform(root: Path) -> tuple[int, str]:
 
 
 def write_outputs(root: Path) -> list[str]:
+    if not is_reference(root):
+        return []
     report, audit, errors = generate(root)
     if errors:
         return errors
@@ -219,7 +224,7 @@ def write_outputs(root: Path) -> list[str]:
 def main(argv: list[str] | None = None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
     root = Path.cwd()
-    if "--write" in args:
+    if "--write" in args and is_reference(root):
         errors = write_outputs(root)
         if errors:
             print("conform refused: " + "; ".join(errors), file=sys.stderr)

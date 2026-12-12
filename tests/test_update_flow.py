@@ -99,8 +99,8 @@ class UpdateFlowTest(unittest.TestCase):
             result = perform(project, upstream, compatibility=True)
             self.assertFalse(result.kept, result.message)
             self.assertFalse(result.stopped)
-            self.assertIn("restored", result.message)
-            self.assertIn("local difference restored", result.message)
+            self.assertIn("project unchanged", result.message)
+            self.assertIn("local difference preserved", result.message)
             self.assertEqual((project / "framework" / "marker.py").read_text(encoding="utf-8"), "local\n")
 
     def test_missing_recorded_ref_stops(self) -> None:
