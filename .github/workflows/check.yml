@@ -1,0 +1,46 @@
+name: Python checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - name: Check the reference and the pinned release verdict
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install -r requirements.txt
+          .venv/bin/python -m app check
+          .venv/bin/python -m app --output json release | .venv/bin/python -c '
+          import json, sys
+          result = json.load(sys.stdin)
+          assert result["status"] == "success" and "conform passed" in str(result["data"]), result
+          '
+        shell: bash
+      - name: Initialize and check a new project
+        shell: bash
+        run: |
+          .venv/bin/python -m framework.scaffold "$RUNNER_TEMP/demo"
+          cd "$RUNNER_TEMP/demo"
+          python -m venv .venv
+          .venv/bin/python -m pip install -r requirements.txt
+          .venv/bin/python -m app check
+          .venv/bin/python -m app --output json catalog | .venv/bin/python -c '
+          import json, sys
+          assert json.load(sys.stdin)["data"]["name"] == "demo"
+          '
+          test -s .ckeletin-imported
+          test ! -e ENFORCEMENT.md
+          test ! -e conformance-report.json
