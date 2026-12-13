@@ -17,4 +17,4 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
-      - uses: peiman/ckeletin/.github/actions/consumer@c7b4fc054d178a9cf2a42a1b9db61d99d4f654ae
+      - uses: peiman/ckeletin/.github/actions/consumer@d6f7715235917b6fdef570c54d5b8add0f1671ff

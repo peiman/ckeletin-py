@@ -1,6 +1,6 @@
 {
   "spec_version": "0.15.0",
-  "content_sha256": "5ecb39948caff4a67bfb6349587f67803f2205bfda1a9e400372c5d494dce5ee",
+  "content_sha256": "e57ebf494bbad3a52ef263bcec40b66ef5b7d0b2c1345af83b779b7386c66e90",
   "requirements": [
     {
       "id": "CKSPEC-AGENT-001",
