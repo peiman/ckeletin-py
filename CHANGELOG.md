@@ -9,12 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Reapplying a clean imported revision leaves both the framework directory and the import record in place.
+
 - A failed output flush leaves no success record in the audit log.
 
 - Updates preserve consumer files, use a recorded import revision and check compatibility in a temporary project. Stopped updates and invalid configuration return errors in JSON mode.
 - Derived projects use their own name and keep reference evidence out of their first check. Release checks reject unmet requirements.
 
 ### Added
+
+- The upstream PR check runs fresh and previous consumers against the exact candidate. Conformance now targets spec 0.15.0.
 
 - CI checks the reference release verdict at the existing spec pin and runs the first project check on a new Python scaffold.
 
