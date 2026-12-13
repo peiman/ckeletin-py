@@ -167,8 +167,8 @@ CLAIMS: dict[str, dict] = {
     ),
     "CKSPEC-CL-007": claim(
         "script",
-        "CHANGELOG.md has an Unreleased link. framework/checks/changelog.py::find_changelog_violations requires it. There is no released version to compare yet.",
-        "The link is present. This checkout is local, so the link is the compare shape rather than a fetched page.",
+        "CHANGELOG.md has an Unreleased link. framework/checks/changelog.py::find_changelog_violations requires it.",
+        "The check verifies the link format without fetching the comparison page.",
         ["framework/checks/changelog.py::find_changelog_violations"],
         ["tests/test_docs.py::DocsTest.test_changelog_requires_a_link"],
     ),
@@ -231,14 +231,14 @@ CLAIMS: dict[str, dict] = {
     "CKSPEC-ENF-009": claim(
         "script",
         "framework/release.py::release_gate names its subject. A derived project is told that nothing was verified. The reference is refused when framework/conform.py::run_conform reports drift.",
-        "The gate is a local command, not a hosted release pipeline. This checkout is not published.",
+        "CI checks the reference release verdict. Publishing the source release is a separate step.",
         ["framework/release.py::release_gate"],
         ["tests/test_scaffold.py::ScaffoldTest.test_derived_release_does_not_fail"],
     ),
     "CKSPEC-ENF-010": claim(
         "script",
         "framework/conform.py::generate writes a deterministic report with no timestamp. framework/conform.py::run_conform compares it to the committed report.",
-        "The report is local. It is not added to the spec aggregator until it is published, which this tree does not do.",
+        "The spec repository aggregates the committed report separately from this local check.",
         ["framework/conform.py::generate"],
         ["tests/test_conform.py::ConformTest.test_report_is_deterministic"],
     ),
@@ -324,7 +324,7 @@ CLAIMS: dict[str, dict] = {
     "CKSPEC-TEST-005": claim(
         "test",
         "tests/test_hardening.py::HardeningTest.test_pr_uses_the_candidate_commit guards the upstream PR job. The pinned shared suite builds a fresh application and upgrades a previous source revision.",
-        "The first release is pending. A pinned earlier source revision supplies the upgrade baseline.",
+        "The shared suite pins the revision used to build the application before the upgrade.",
         ["framework/scaffold.py::init_project"],
         ["tests/test_hardening.py::HardeningTest.test_pr_uses_the_candidate_commit",
          "tests/test_hardening.py::HardeningTest.test_new_project_can_update_from_untagged_source"],
