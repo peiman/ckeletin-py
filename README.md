@@ -5,11 +5,11 @@
 **The Python frame for a bespoke CLI. The same spec Go and Rust meet, checked with Python tools.**
 
 [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
-[![Spec](https://img.shields.io/badge/spec-0.13.1-blueviolet)](https://github.com/peiman/ckeletin)
+[![Spec](https://img.shields.io/badge/spec-0.15.0-blueviolet)](https://github.com/peiman/ckeletin)
 
 </div>
 
-The spec pin is 0.13.1. This tree has not been checked against spec 0.14.0. The version in `VERSION` is 0.1.0. There is no application release yet. The large mark is [logo/ckeletin-py-logo-large.png](logo/ckeletin-py-logo-large.png).
+The spec pin is 0.15.0. The [consumer suite](https://github.com/peiman/ckeletin/tree/main/acceptance) checks each PR against a previous source revision and a fresh application. The version in `VERSION` is 0.1.0. There is no application release yet. The large mark is [logo/ckeletin-py-logo-large.png](logo/ckeletin-py-logo-large.png).
 
 ---
 
@@ -106,7 +106,9 @@ python3 -m venv .venv
 
 The catalog names the project `demo`. Initialize version control in the project and commit the files, including `.ckeletin-imported`. That file records the source revision so the first update works even before a release tag exists.
 
-Point `--upstream` at a local source checkout that contains the recorded revision. Preview with `python -m app update --upstream PATH --check` and apply with `python -m app update --upstream PATH`. Review and commit the updated framework and import record together.
+Point `--upstream` at a local source checkout that contains the recorded revision. Preview with `python -m app update --upstream PATH --check` and apply with `python -m app update --upstream PATH`. Review and commit the updated framework and import record together. Repeating that revision leaves both in place.
+
+If replacement is interrupted, confirm the updater has stopped. Save the worktree and index, including any `.ckeletin-update-*` directory. When the old import record is still present, move the partial `framework/` aside and move the matching `previous/` backup back to `framework/`. If the record changed too, restore both paths from the last reviewed commit after preserving any edits. Keep unrelated staged files and drafts. Run `python -m app check` and a familiar command before retrying.
 
 ## Layout
 

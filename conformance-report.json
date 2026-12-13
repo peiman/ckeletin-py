@@ -1,6 +1,6 @@
 {
   "implementation": "ckeletin-py",
-  "spec_version": "0.13.1",
+  "spec_version": "0.15.0",
   "requirements": {
     "CKSPEC-AGENT-001": {
       "checks": [
@@ -418,7 +418,7 @@
         "framework/output.py::render"
       ],
       "enforcement_level": "test",
-      "evidence": "framework/output.py::render always writes status, command, data, and error. An absent value is JSON null.",
+      "evidence": "framework/output.py::render writes status, full command path, data and error. The shared consumer job exercises nested command paths, success and a failing exit across processes.",
       "status": "met",
       "violation_evidence": null,
       "violation_tests": [
@@ -501,6 +501,19 @@
       "violation_evidence": "AGENTS.md states that the test and the implementation land together. The gate does not read git history.",
       "violation_tests": []
     },
+    "CKSPEC-TEST-005": {
+      "checks": [
+        "framework/scaffold.py::init_project"
+      ],
+      "enforcement_level": "test",
+      "evidence": "tests/test_hardening.py::HardeningTest.test_pr_uses_the_candidate_commit guards the upstream PR job. The pinned shared suite builds a fresh application and upgrades a previous source revision.",
+      "status": "met",
+      "violation_evidence": null,
+      "violation_tests": [
+        "tests/test_hardening.py::HardeningTest.test_pr_uses_the_candidate_commit",
+        "tests/test_hardening.py::HardeningTest.test_new_project_can_update_from_untagged_source"
+      ]
+    },
     "CKSPEC-UPD-001": {
       "checks": [
         "framework/notice.py::look_for_update"
@@ -548,15 +561,30 @@
       "violation_tests": [
         "tests/test_config.py::ConfigTest.test_unknown_project_default_fails"
       ]
+    },
+    "CKSPEC-UPD-005": {
+      "checks": [
+        "framework/update.py::perform",
+        "framework/update.py::replace_framework"
+      ],
+      "enforcement_level": "test",
+      "evidence": "framework/update.py::perform checks local changes and the imported revision. framework/update.py::replace_framework keeps the previous tree during replacement. The owner reviews and commits the two managed paths.",
+      "status": "met",
+      "violation_evidence": null,
+      "violation_tests": [
+        "tests/test_hardening.py::HardeningTest.test_same_revision_keeps_the_installed_tree",
+        "tests/test_hardening.py::HardeningTest.test_preview_keeps_all_consumer_files",
+        "tests/test_hardening.py::HardeningTest.test_bad_candidate_fails_compatibility"
+      ]
     }
   },
   "summary": {
     "deferred": 0,
-    "met": 46,
+    "met": 48,
     "not-met": 0,
     "partial": 0,
     "passed": true,
-    "total": 46
+    "total": 48
   },
   "feedback": [
     {
@@ -728,6 +756,10 @@
       "reason": "Atomic commits cannot be proven from the current tree. The rule is documented and unenforced. no automated check is named"
     },
     {
+      "id": "CKSPEC-TEST-005",
+      "reason": "The first release is pending. A pinned earlier source revision supplies the upgrade baseline."
+    },
+    {
       "id": "CKSPEC-UPD-001",
       "reason": "A network remote that cannot be fetched in a few seconds is reported as unavailable. The notice does not guess a version."
     },
@@ -742,6 +774,10 @@
     {
       "id": "CKSPEC-UPD-004",
       "reason": "An unknown key fails at load. A dotted TOML key and a quoted key both name the same option."
+    },
+    {
+      "id": "CKSPEC-UPD-005",
+      "reason": "After forced interruption the owner may need to restore the previous tree and import record together. The shared consumer job exercises this documented procedure."
     }
   ]
 }

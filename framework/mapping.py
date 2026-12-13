@@ -1,4 +1,4 @@
-"""Conformance mapping for spec 0.13.1. The report is generated from this table."""
+"""Conformance mapping for spec 0.15.0. The report is generated from this table."""
 
 from __future__ import annotations
 
@@ -265,7 +265,7 @@ CLAIMS: dict[str, dict] = {
     ),
     "CKSPEC-OUT-003": claim(
         "test",
-        "framework/output.py::render always writes status, command, data, and error. An absent value is JSON null.",
+        "framework/output.py::render writes status, full command path, data and error. The shared consumer job exercises nested command paths, success and a failing exit across processes.",
         "The envelope is one function. A command that prints its own JSON would be a direct write and fail framework/checks/layers.py::direct_writes.",
         ["framework/output.py::render"],
         ["tests/test_output.py::OutputTest.test_json_envelope_keeps_nulls"],
@@ -321,6 +321,14 @@ CLAIMS: dict[str, dict] = {
         [],
         "AGENTS.md states that the test and the implementation land together. The gate does not read git history.",
     ),
+    "CKSPEC-TEST-005": claim(
+        "test",
+        "tests/test_hardening.py::HardeningTest.test_pr_uses_the_candidate_commit guards the upstream PR job. The pinned shared suite builds a fresh application and upgrades a previous source revision.",
+        "The first release is pending. A pinned earlier source revision supplies the upgrade baseline.",
+        ["framework/scaffold.py::init_project"],
+        ["tests/test_hardening.py::HardeningTest.test_pr_uses_the_candidate_commit",
+         "tests/test_hardening.py::HardeningTest.test_new_project_can_update_from_untagged_source"],
+    ),
     "CKSPEC-UPD-001": claim(
         "test",
         "framework/notice.py::look_for_update compares framework versions. It does not fail the gate, does not run when CI is set, and can be turned off with CKELETIN_NO_UPDATE_NOTICE.",
@@ -348,5 +356,14 @@ CLAIMS: dict[str, dict] = {
         "An unknown key fails at load. A dotted TOML key and a quoted key both name the same option.",
         ["framework/config.py::load"],
         ["tests/test_config.py::ConfigTest.test_unknown_project_default_fails"],
+    ),
+    "CKSPEC-UPD-005": claim(
+        "test",
+        "framework/update.py::perform checks local changes and the imported revision. framework/update.py::replace_framework keeps the previous tree during replacement. The owner reviews and commits the two managed paths.",
+        "After forced interruption the owner may need to restore the previous tree and import record together. The shared consumer job exercises this documented procedure.",
+        ["framework/update.py::perform", "framework/update.py::replace_framework"],
+        ["tests/test_hardening.py::HardeningTest.test_same_revision_keeps_the_installed_tree",
+         "tests/test_hardening.py::HardeningTest.test_preview_keeps_all_consumer_files",
+         "tests/test_hardening.py::HardeningTest.test_bad_candidate_fails_compatibility"],
     ),
 }

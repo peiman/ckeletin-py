@@ -11,6 +11,7 @@ from pathlib import Path
 
 from framework.conform import write_outputs
 from framework.mapping import CLAIMS
+from framework.project import is_reference
 from framework.release import release_gate
 from framework.scaffold import init_project
 from framework.update import perform
@@ -126,3 +127,26 @@ class HardeningTest(unittest.TestCase):
         pin.unlink()
         self.assertTrue(perform(project, upstream).stopped)
         self.assertFalse(pin.exists())
+
+    def test_same_revision_keeps_the_installed_tree(self) -> None:
+        project, upstream = base_pair(self.work)
+        self.assertTrue(perform(project, upstream).kept)
+        commit_all(project, "reviewed update")
+        paths = [project / "framework", project / ".ckeletin-imported"]
+        original = [path.stat() for path in paths]
+        replay = perform(project, upstream)
+        self.assertFalse(replay.stopped, replay.message)
+        self.assertFalse(replay.kept, replay.message)
+        self.assertEqual(replay.before, replay.after)
+        self.assertEqual(replay.message, "already up to date")
+        for path, saved in zip(paths, original, strict=True):
+            self.assertTrue(os.path.samestat(saved, path.stat()))
+
+    def test_pr_uses_the_candidate_commit(self) -> None:
+        if not is_reference(ROOT):
+            self.skipTest("derived applications own their own CI")
+        workflow = (ROOT / ".github/workflows/consumer.yml").read_text()
+        self.assertIn("pull_request:", workflow)
+        self.assertIn("ref: ${{ github.event.pull_request.head.sha || github.sha }}", workflow)
+        self.assertIn("persist-credentials: false", workflow)
+        self.assertRegex(workflow, r"(?m)^ +- uses: peiman/ckeletin/\.github/actions/consumer@[0-9a-f]{40}$")

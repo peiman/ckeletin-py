@@ -77,11 +77,11 @@ class ConformTest(unittest.TestCase):
         self.assertEqual(first, second)
         self.assertEqual(audit_first, audit_second)
         payload = json.loads(first)
-        self.assertEqual(payload["spec_version"], "0.13.1")
-        self.assertEqual(payload["summary"]["total"], 46)
-        self.assertEqual(payload["summary"]["met"], 46)
+        self.assertEqual(payload["spec_version"], "0.15.0")
+        self.assertEqual(payload["summary"]["total"], 48)
+        self.assertEqual(payload["summary"]["met"], 48)
         self.assertTrue(payload["summary"]["passed"])
-        self.assertEqual(len(payload["feedback"]), 46)
+        self.assertEqual(len(payload["feedback"]), 48)
 
     def test_report_matches_the_mapping(self) -> None:
         code, message = run_conform(ROOT)

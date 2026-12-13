@@ -242,6 +242,15 @@ def perform(
     if resolved.returncode:
         return UpdateResult(before, before, False, True, False, difference, f"unknown ref: {target}")
     revision = resolved.stdout.strip()
+    if (
+        not dry_run
+        and not compatibility
+        and not difference
+        and revision == recorded
+        and pin.is_file()
+        and pin.read_text(encoding="utf-8").strip() == revision
+    ):
+        return UpdateResult(before, before, False, False, False, "", "already up to date")
     with tempfile.TemporaryDirectory() as scratch:
         preview = Path(scratch) / "project"
         error = _extract(upstream_repo, revision, preview)
