@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The upstream consumer check now runs fresh applications on Windows and macOS and the full Linux lifecycle, including a rehearsal of the first release.
+
 ### Fixed
 
 - Reapplying a clean imported revision leaves both the framework directory and the import record in place.
