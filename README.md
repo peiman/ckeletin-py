@@ -9,7 +9,7 @@
 
 </div>
 
-The spec pin is 0.15.0. The [consumer suite](https://github.com/peiman/ckeletin/tree/main/acceptance) checks each PR against a previous source revision and a fresh application. The version in `VERSION` is 0.1.0. There is no application release yet. The large mark is [logo/ckeletin-py-logo-large.png](logo/ckeletin-py-logo-large.png).
+The spec pin is 0.15.0. The [consumer suite](https://github.com/peiman/ckeletin/tree/main/acceptance) checks each PR against a previous source revision and a fresh application. The [v0.1.0 source release](https://github.com/peiman/ckeletin-py/releases/tag/v0.1.0) includes the CLI and the framework. The large mark is [logo/ckeletin-py-logo-large.png](logo/ckeletin-py-logo-large.png).
 
 ---
 
@@ -82,6 +82,8 @@ Projects that use it are listed in [SHOWCASE.md](SHOWCASE.md).
 
 ## Run
 
+Use Python 3.14 and a Git checkout of the [v0.1.0 tag](https://github.com/peiman/ckeletin-py/tree/v0.1.0). The scaffold reads the commit from Git to record the starting point for updates.
+
 ```sh
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
@@ -104,7 +106,7 @@ python3 -m venv .venv
 .venv/bin/python -m app --output json catalog
 ```
 
-The catalog names the project `demo`. Initialize version control in the project and commit the files, including `.ckeletin-imported`. That file records the source revision so the first update works even before a release tag exists.
+The catalog names the project `demo`. Initialize version control in the project and commit the files, including `.ckeletin-imported`. It records the source revision for the first update.
 
 Point `--upstream` at a local source checkout that contains the recorded revision. Preview with `python -m app update --upstream PATH --check` and apply with `python -m app update --upstream PATH`. Review and commit the updated framework and import record together. Repeating that revision leaves both in place.
 

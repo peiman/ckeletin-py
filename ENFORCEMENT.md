@@ -25,7 +25,7 @@ A rung below compile-time is recorded here. The requirement itself is unchanged.
 | CKSPEC-CL-004 | met | script | The statement is checked. The checker does not parse every version number against the SemVer grammar. |
 | CKSPEC-CL-005 | met | script | The heading is checked. An empty Unreleased section is still a section. |
 | CKSPEC-CL-006 | met | script | A git log pasted without commit headings would not match the pattern. The file in this tree is curated. |
-| CKSPEC-CL-007 | met | script | The link is present. This checkout is local, so the link is the compare shape rather than a fetched page. |
+| CKSPEC-CL-007 | met | script | The check verifies the link format without fetching the comparison page. |
 | CKSPEC-ENF-001 | met | script | Whether a decision can be automated is a judgment. The audit table shows what the gate actually runs. |
 | CKSPEC-ENF-002 | met | script | The ladder is data in the generator. Python does not make the top rung available for imports. |
 | CKSPEC-ENF-003 | met | script | The gap is a sentence in the mapping. The generator requires it. It does not prove the sentence is the real limit. |
@@ -34,8 +34,8 @@ A rung below compile-time is recorded here. The requirement itself is unchanged.
 | CKSPEC-ENF-006 | met | script | The generator checks that the proof field is present and that the named test exists. It does not re-run every violation test itself. |
 | CKSPEC-ENF-007 | met | script | The signal is automatic. Acting on it, by changing the spec or the tool, is still a separate decision. |
 | CKSPEC-ENF-008 | met | script | Anchors that are shell commands are named, not executed, by the generator. The unit tests execute the checks. |
-| CKSPEC-ENF-009 | met | script | The gate is a local command, not a hosted release pipeline. This checkout is not published. |
-| CKSPEC-ENF-010 | met | script | The report is local. It is not added to the spec aggregator until it is published, which this tree does not do. |
+| CKSPEC-ENF-009 | met | script | CI checks the reference release verdict. Publishing the source release is a separate step. |
+| CKSPEC-ENF-010 | met | script | The spec repository aggregates the committed report separately from this local check. |
 | CKSPEC-ENF-011 | met | script | The tests cover a nested checkout under app/. They do not prove every future scanner shares the helper. |
 | CKSPEC-OUT-001 | met | test | The split is tested at the renderer. A command that bypasses it is caught by framework/checks/layers.py::direct_writes. |
 | CKSPEC-OUT-002 | met | test | Parser errors before a command resolves stay argparse text. Every command after that uses the renderer. |
@@ -47,7 +47,7 @@ A rung below compile-time is recorded here. The requirement itself is unchanged.
 | CKSPEC-TEST-002 | met | script | Statement coverage is the floor. Branch coverage is not configured. The .coveragerc file has no exclude_lines and no omit. |
 | CKSPEC-TEST-003 | met | script | pytest is the runner. import unittest is not a violation. A hand-rolled fake is not a mock generator and is not flagged. |
 | CKSPEC-TEST-004 | met | honor-system | Atomic commits cannot be proven from the current tree. The rule is documented and unenforced. |
-| CKSPEC-TEST-005 | met | test | The first release is pending. A pinned earlier source revision supplies the upgrade baseline. |
+| CKSPEC-TEST-005 | met | test | The shared suite pins the revision used to build the application before the upgrade. |
 | CKSPEC-UPD-001 | met | test | A network remote that cannot be fetched in a few seconds is reported as unavailable. The notice does not guess a version. |
 | CKSPEC-UPD-002 | met | test | REWRITTEN_NAMES in framework/update.py is empty because this framework does not rewrite paths during an update. |
 | CKSPEC-UPD-003 | met | test | The command renders that dict. A reader still has the prose line as well. |

@@ -249,7 +249,7 @@
         "framework/checks/changelog.py::find_changelog_violations"
       ],
       "enforcement_level": "script",
-      "evidence": "CHANGELOG.md has an Unreleased link. framework/checks/changelog.py::find_changelog_violations requires it. There is no released version to compare yet.",
+      "evidence": "CHANGELOG.md has an Unreleased link. framework/checks/changelog.py::find_changelog_violations requires it.",
       "status": "met",
       "violation_evidence": null,
       "violation_tests": [
@@ -669,7 +669,7 @@
     },
     {
       "id": "CKSPEC-CL-007",
-      "reason": "The link is present. This checkout is local, so the link is the compare shape rather than a fetched page."
+      "reason": "The check verifies the link format without fetching the comparison page."
     },
     {
       "id": "CKSPEC-ENF-001",
@@ -705,11 +705,11 @@
     },
     {
       "id": "CKSPEC-ENF-009",
-      "reason": "The gate is a local command, not a hosted release pipeline. This checkout is not published."
+      "reason": "CI checks the reference release verdict. Publishing the source release is a separate step."
     },
     {
       "id": "CKSPEC-ENF-010",
-      "reason": "The report is local. It is not added to the spec aggregator until it is published, which this tree does not do."
+      "reason": "The spec repository aggregates the committed report separately from this local check."
     },
     {
       "id": "CKSPEC-ENF-011",
@@ -757,7 +757,7 @@
     },
     {
       "id": "CKSPEC-TEST-005",
-      "reason": "The first release is pending. A pinned earlier source revision supplies the upgrade baseline."
+      "reason": "The shared suite pins the revision used to build the application before the upgrade."
     },
     {
       "id": "CKSPEC-UPD-001",
