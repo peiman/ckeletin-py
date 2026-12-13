@@ -147,6 +147,13 @@ class HardeningTest(unittest.TestCase):
             self.skipTest("derived applications own their own CI")
         workflow = (ROOT / ".github/workflows/consumer.yml").read_text()
         self.assertIn("pull_request:", workflow)
+        native, consumer = workflow.split("\n  consumer:\n")
+        for value in ("windows-latest", "macos-latest", "suite: native", "pull_request.head.sha"):
+            self.assertIn(value, native)
+        self.assertIn("needs: native", consumer)
+        self.assertIn("needs.native.result != 'success'", consumer)
+        runner = "peiman/ckeletin/.github/actions/consumer@"
+        self.assertEqual(native.split(runner)[1][:40], consumer.split(runner)[1][:40])
         self.assertIn("ref: ${{ github.event.pull_request.head.sha || github.sha }}", workflow)
         self.assertIn("persist-credentials: false", workflow)
         self.assertRegex(workflow, r"(?m)^ +- uses: peiman/ckeletin/\.github/actions/consumer@[0-9a-f]{40}$")
