@@ -1,6 +1,8 @@
 {
+  "scope": "declarations",
+  "spec_sha256": "d1defcd690f3265ac6a600e5582a99fd45e9a337160cbae99e0054e6047a6b9a",
   "implementation": "ckeletin-py",
-  "spec_version": "0.15.0",
+  "spec_version": "0.16.0",
   "requirements": {
     "CKSPEC-AGENT-001": {
       "checks": [
@@ -8,7 +10,7 @@
       ],
       "enforcement_level": "script",
       "evidence": "AGENTS.md is the guide. framework/checks/agents.py::find_agent_violations requires it.",
-      "status": "met",
+      "status": "declared",
       "violation_evidence": null,
       "violation_tests": [
         "tests/test_docs.py::DocsTest.test_missing_agents_file"
@@ -20,7 +22,7 @@
       ],
       "enforcement_level": "script",
       "evidence": "framework/checks/agents.py::find_agent_violations rejects a provider name in AGENTS.md unless that line names a provider file.",
-      "status": "met",
+      "status": "declared",
       "violation_evidence": "framework/checks/agents.py skips a whole line that mentions CLAUDE.md, so a provider instruction sharing that line is not caught.",
       "violation_tests": [
         "tests/test_docs.py::DocsTest.test_provider_instruction_is_rejected"
@@ -32,7 +34,7 @@
       ],
       "enforcement_level": "script",
       "evidence": "CLAUDE.md points at AGENTS.md and does not restate the rules. framework/checks/agents.py::find_agent_violations checks the reference.",
-      "status": "met",
+      "status": "declared",
       "violation_evidence": null,
       "violation_tests": [
         "tests/test_docs.py::DocsTest.test_provider_file_must_reference_the_guide"
@@ -44,7 +46,7 @@
       ],
       "enforcement_level": "script",
       "evidence": "AGENTS.md has purpose, directory, commands, conventions, and troubleshooting. framework/checks/agents.py::find_agent_violations requires those labels.",
-      "status": "met",
+      "status": "declared",
       "violation_evidence": null,
       "violation_tests": [
         "tests/test_docs.py::DocsTest.test_missing_section_is_rejected"
@@ -57,7 +59,7 @@
       ],
       "enforcement_level": "script",
       "evidence": "app/commands/dispatch.py::main is the interface. app/commands/catalog.py::payload lists that same surface. No MCP server is required.",
-      "status": "met",
+      "status": "declared",
       "violation_evidence": "app/commands/dispatch.py is the only command interface. An MCP or HTTP server is not part of this tree and is not required.",
       "violation_tests": [
         "tests/test_catalog.py::CatalogTest.test_catalog_matches_the_command_list"
@@ -69,7 +71,7 @@
       ],
       "enforcement_level": "test",
       "evidence": "app/commands/catalog.py::payload reads app/commands/surface.py::command_list, which is also what app/commands/dispatch.py uses to build the parser.",
-      "status": "met",
+      "status": "declared",
       "violation_evidence": null,
       "violation_tests": [
         "tests/test_catalog.py::CatalogTest.test_catalog_matches_the_command_list"
@@ -81,7 +83,7 @@
       ],
       "enforcement_level": "script",
       "evidence": "framework/scaffold.py::init_project classifies artifacts and drops upstream-only and generated-evidence files. framework/scaffold.py::classify is the ownership list.",
-      "status": "met",
+      "status": "declared",
       "violation_evidence": null,
       "violation_tests": [
         "tests/test_scaffold.py::ScaffoldTest.test_init_drops_upstream_truth"
@@ -93,7 +95,7 @@
       ],
       "enforcement_level": "script",
       "evidence": "framework/checks/layers.py::layers_present requires the entry, the command layer, and framework/. app/logic and app/public may be absent because an empty layer is valid.",
-      "status": "met",
+      "status": "declared",
       "violation_evidence": null,
       "violation_tests": [
         "tests/test_layers.py::LayersTest.test_missing_framework_is_rejected"
@@ -105,7 +107,7 @@
       ],
       "enforcement_level": "linter",
       "evidence": ".importlinter forbids app.logic to import app.commands, and forbids framework to import app.logic, app.commands, or app.public. framework/checks/layers.py::import_contracts runs that file.",
-      "status": "met",
+      "status": "declared",
       "violation_evidence": null,
       "violation_tests": [
         "tests/test_layers.py::LayersTest.test_logic_importing_the_command_layer_is_broken"
@@ -118,7 +120,7 @@
       ],
       "enforcement_level": "linter",
       "evidence": ".importlinter forbids app.logic, app.public, and framework to import argparse. The entry's own imports are checked by framework/checks/layers.py::entry_is_bootstrap.",
-      "status": "met",
+      "status": "declared",
       "violation_evidence": null,
       "violation_tests": [
         "tests/test_layers.py::LayersTest.test_argparse_in_logic_is_broken"
@@ -130,7 +132,7 @@
       ],
       "enforcement_level": "script",
       "evidence": "framework/checks/layers.py::stray_packages allows only app.logic as business logic, so there is no sibling package to import. Intra-package imports have no build-graph edge.",
-      "status": "met",
+      "status": "declared",
       "violation_evidence": null,
       "violation_tests": [
         "tests/test_layers.py::LayersTest.test_second_package_is_rejected"
@@ -142,7 +144,7 @@
       ],
       "enforcement_level": "linter",
       "evidence": ".importlinter forbids framework to import app.logic, app.commands, and app.public. framework/checks/layers.py::import_contracts runs it.",
-      "status": "met",
+      "status": "declared",
       "violation_evidence": null,
       "violation_tests": [
         "tests/test_layers.py::LayersTest.test_framework_importing_logic_is_broken"
@@ -154,7 +156,7 @@
       ],
       "enforcement_level": "script",
       "evidence": "framework/checks/layers.py::entry_is_bootstrap allows app/__main__.py to import app.commands.dispatch and to define entry.",
-      "status": "met",
+      "status": "declared",
       "violation_evidence": null,
       "violation_tests": [
         "tests/test_layers.py::LayersTest.test_entry_import_is_rejected"
@@ -166,7 +168,7 @@
       ],
       "enforcement_level": "linter",
       "evidence": ".importlinter forbids app.public to import app.logic. framework/checks/layers.py::root_python_files rejects a source file at the repository root. framework/checks/layers.py::stray_packages rejects an undesignated package.",
-      "status": "met",
+      "status": "declared",
       "violation_evidence": null,
       "violation_tests": [
         "tests/test_probe.py::PublicImportTest.test_planted_absolute_import_is_broken"
@@ -178,7 +180,7 @@
       ],
       "enforcement_level": "script",
       "evidence": "CHANGELOG.md is at the repository root. framework/checks/changelog.py::find_changelog_violations requires the file.",
-      "status": "met",
+      "status": "declared",
       "violation_evidence": null,
       "violation_tests": [
         "tests/test_docs.py::DocsTest.test_changelog_missing"
@@ -190,7 +192,7 @@
       ],
       "enforcement_level": "script",
       "evidence": "CHANGELOG.md says Keep a Changelog. framework/checks/changelog.py::find_changelog_violations requires those words.",
-      "status": "met",
+      "status": "declared",
       "violation_evidence": null,
       "violation_tests": [
         "tests/test_docs.py::DocsTest.test_keep_a_changelog_wording"
@@ -202,7 +204,7 @@
       ],
       "enforcement_level": "script",
       "evidence": "framework/checks/changelog.py::find_changelog_violations requires an ISO date on a released heading.",
-      "status": "met",
+      "status": "declared",
       "violation_evidence": null,
       "violation_tests": [
         "tests/test_docs.py::DocsTest.test_changelog_rejects_a_bad_date"
@@ -214,7 +216,7 @@
       ],
       "enforcement_level": "script",
       "evidence": "CHANGELOG.md states Semantic Versioning. framework/checks/changelog.py::find_changelog_violations requires that statement.",
-      "status": "met",
+      "status": "declared",
       "violation_evidence": null,
       "violation_tests": [
         "tests/test_docs.py::DocsTest.test_changelog_requires_semver"
@@ -226,7 +228,7 @@
       ],
       "enforcement_level": "script",
       "evidence": "CHANGELOG.md has an Unreleased section. framework/checks/changelog.py::find_changelog_violations requires the heading.",
-      "status": "met",
+      "status": "declared",
       "violation_evidence": null,
       "violation_tests": [
         "tests/test_docs.py::DocsTest.test_changelog_requires_unreleased"
@@ -236,9 +238,9 @@
       "checks": [
         "framework/checks/changelog.py::find_changelog_violations"
       ],
-      "enforcement_level": "script",
-      "evidence": "CHANGELOG.md is written by hand. framework/checks/changelog.py::find_changelog_violations rejects a raw commit heading.",
-      "status": "met",
+      "enforcement_level": "honor-system",
+      "evidence": "A human must review the final CHANGELOG.md before release. An unchanged draft is acceptable. framework/checks/changelog.py::find_changelog_violations rejects a raw commit heading.",
+      "status": "declared",
       "violation_evidence": null,
       "violation_tests": [
         "tests/test_docs.py::DocsTest.test_changelog_rejects_a_git_log"
@@ -249,8 +251,8 @@
         "framework/checks/changelog.py::find_changelog_violations"
       ],
       "enforcement_level": "script",
-      "evidence": "CHANGELOG.md has an Unreleased link. framework/checks/changelog.py::find_changelog_violations requires it.",
-      "status": "met",
+      "evidence": "CHANGELOG.md links each version and Unreleased. framework/checks/changelog.py::find_changelog_violations requires it.",
+      "status": "declared",
       "violation_evidence": null,
       "violation_tests": [
         "tests/test_docs.py::DocsTest.test_changelog_requires_a_link"
@@ -262,7 +264,7 @@
       ],
       "enforcement_level": "script",
       "evidence": "framework/checks/gate.py::static_failures runs the layer, config, command, guide, changelog, and mock checks.",
-      "status": "met",
+      "status": "declared",
       "violation_evidence": null,
       "violation_tests": [
         "tests/test_conform.py::ConformTest.test_static_gate_passes_here"
@@ -274,7 +276,7 @@
       ],
       "enforcement_level": "script",
       "evidence": "framework/conform.py::validate accepts only the ladder enum. A retired name fails the generator.",
-      "status": "met",
+      "status": "declared",
       "violation_evidence": null,
       "violation_tests": [
         "tests/test_conform.py::ConformTest.test_unknown_rung_fails"
@@ -286,7 +288,7 @@
       ],
       "enforcement_level": "script",
       "evidence": "framework/conform.py::validate refuses a claim below compile-time that has no gap text. framework/conform.py::enforcement_text writes those gaps.",
-      "status": "met",
+      "status": "declared",
       "violation_evidence": null,
       "violation_tests": [
         "tests/test_conform.py::ConformTest.test_gap_is_required"
@@ -298,7 +300,7 @@
       ],
       "enforcement_level": "script",
       "evidence": "framework/conform.py::enforcement_text writes the audit table from framework/mapping.py. framework/conform.py::run_conform fails when that file drifts.",
-      "status": "met",
+      "status": "declared",
       "violation_evidence": null,
       "violation_tests": [
         "tests/test_conform.py::ConformTest.test_report_matches_the_mapping"
@@ -310,7 +312,7 @@
       ],
       "enforcement_level": "script",
       "evidence": "framework/conform.py::validate reads framework/spec-requirements.json and fails when a requirement has no claim. It does not write a partial report.",
-      "status": "met",
+      "status": "declared",
       "violation_evidence": null,
       "violation_tests": [
         "tests/test_conform.py::ConformTest.test_missing_requirement_fails_closed"
@@ -322,7 +324,7 @@
       ],
       "enforcement_level": "script",
       "evidence": "framework/conform.py::validate rejects an enforcement level above honor-system that has neither a violation test nor violation evidence.",
-      "status": "met",
+      "status": "declared",
       "violation_evidence": null,
       "violation_tests": [
         "tests/test_conform.py::ConformTest.test_enforcement_without_proof_fails"
@@ -334,7 +336,7 @@
       ],
       "enforcement_level": "script",
       "evidence": "framework/conform.py::feedback_for adds a signal from the mapping gap whenever the rung is below compile-time, and when no check is named.",
-      "status": "met",
+      "status": "declared",
       "violation_evidence": null,
       "violation_tests": [
         "tests/test_conform.py::ConformTest.test_feedback_is_generated"
@@ -346,7 +348,7 @@
       ],
       "enforcement_level": "script",
       "evidence": "framework/conform.py::validate resolves file and file::symbol anchors and fails when one is dangling.",
-      "status": "met",
+      "status": "declared",
       "violation_evidence": null,
       "violation_tests": [
         "tests/test_conform.py::ConformTest.test_dangling_anchor_fails"
@@ -358,7 +360,7 @@
       ],
       "enforcement_level": "script",
       "evidence": "framework/release.py::release_gate names its subject. A derived project is told that nothing was verified. The reference is refused when framework/conform.py::run_conform reports drift.",
-      "status": "met",
+      "status": "declared",
       "violation_evidence": null,
       "violation_tests": [
         "tests/test_scaffold.py::ScaffoldTest.test_derived_release_does_not_fail"
@@ -370,7 +372,7 @@
       ],
       "enforcement_level": "script",
       "evidence": "framework/conform.py::generate writes a deterministic report with no timestamp. framework/conform.py::run_conform compares it to the committed report.",
-      "status": "met",
+      "status": "declared",
       "violation_evidence": null,
       "violation_tests": [
         "tests/test_conform.py::ConformTest.test_report_is_deterministic"
@@ -382,7 +384,7 @@
       ],
       "enforcement_level": "script",
       "evidence": "framework/walk.py::python_files skips a directory whose parent contains .git. framework/checks/layers.py::import_contracts copies the tree without those directories before running the linter.",
-      "status": "met",
+      "status": "declared",
       "violation_evidence": null,
       "violation_tests": [
         "tests/test_walk.py::WalkTest.test_nested_git_is_skipped"
@@ -394,7 +396,7 @@
       ],
       "enforcement_level": "test",
       "evidence": "framework/output.py::render writes data to stdout, status to stderr, and the audit record to the log file.",
-      "status": "met",
+      "status": "declared",
       "violation_evidence": null,
       "violation_tests": [
         "tests/test_output.py::OutputTest.test_text_success_splits_the_streams"
@@ -407,7 +409,7 @@
       ],
       "enforcement_level": "test",
       "evidence": "app/commands/dispatch.py::main accepts --output text or json. framework/config.py::load resolves the flag over the environment, the config file, and the defaults.",
-      "status": "met",
+      "status": "declared",
       "violation_evidence": null,
       "violation_tests": [
         "tests/test_output.py::OutputTest.test_flag_beats_config"
@@ -419,7 +421,7 @@
       ],
       "enforcement_level": "test",
       "evidence": "framework/output.py::render writes status, full command path, data and error. The shared consumer job exercises nested command paths, success and a failing exit across processes.",
-      "status": "met",
+      "status": "declared",
       "violation_evidence": null,
       "violation_tests": [
         "tests/test_output.py::OutputTest.test_json_envelope_keeps_nulls"
@@ -431,7 +433,7 @@
       ],
       "enforcement_level": "test",
       "evidence": "framework/output.py::render opens the log, writes the user-facing stream, then writes one audit line. An audit-init failure is an error envelope and a non-zero exit.",
-      "status": "met",
+      "status": "declared",
       "violation_evidence": null,
       "violation_tests": [
         "tests/test_output.py::OutputTest.test_audit_init_failure_is_an_error"
@@ -443,7 +445,7 @@
       ],
       "enforcement_level": "linter",
       "evidence": ".importlinter forbids app.logic to import framework.output. framework/checks/layers.py::direct_writes rejects print and stream writes under app/.",
-      "status": "met",
+      "status": "declared",
       "violation_evidence": null,
       "violation_tests": [
         "tests/test_layers.py::LayersTest.test_logic_print_is_rejected"
@@ -455,7 +457,7 @@
       ],
       "enforcement_level": "test",
       "evidence": "framework/buildinfo.py::provenance returns version, commit, date, and dirty. Each missing field is the string unknown.",
-      "status": "met",
+      "status": "declared",
       "violation_evidence": null,
       "violation_tests": [
         "tests/test_version.py::VersionTest.test_unknown_fields_are_explicit"
@@ -465,7 +467,7 @@
       "checks": [],
       "enforcement_level": "honor-system",
       "evidence": "AGENTS.md says a failing test is written before the change. The finished tree cannot show that order.",
-      "status": "met",
+      "status": "declared",
       "violation_evidence": "AGENTS.md states the test-first rule. No check can recover the order the files were written.",
       "violation_tests": []
     },
@@ -475,7 +477,7 @@
       ],
       "enforcement_level": "script",
       "evidence": "framework/checks/gate.py::coverage_failures runs the coverage tool with the floor in .coveragerc. There is no exclude list.",
-      "status": "met",
+      "status": "declared",
       "violation_evidence": null,
       "violation_tests": [
         "tests/test_conform.py::ConformTest.test_coverage_floor_fails_a_partial_suite"
@@ -487,7 +489,7 @@
       ],
       "enforcement_level": "script",
       "evidence": "framework/checks/gate.py runs pytest. framework/checks/mocks.py::find_mock_violations rejects unittest.mock and pytest_mock under tests/. The tests use real functions and temporary directories.",
-      "status": "met",
+      "status": "declared",
       "violation_evidence": null,
       "violation_tests": [
         "tests/test_docs.py::DocsTest.test_mock_import_is_rejected"
@@ -497,7 +499,7 @@
       "checks": [],
       "enforcement_level": "honor-system",
       "evidence": "AGENTS.md says a test and its implementation land together. Git history is not a check this gate runs.",
-      "status": "met",
+      "status": "declared",
       "violation_evidence": "AGENTS.md states that the test and the implementation land together. The gate does not read git history.",
       "violation_tests": []
     },
@@ -507,7 +509,7 @@
       ],
       "enforcement_level": "test",
       "evidence": "tests/test_hardening.py::HardeningTest.test_pr_uses_the_candidate_commit guards the upstream PR job. The pinned shared suite builds a fresh application and upgrades a previous source revision.",
-      "status": "met",
+      "status": "declared",
       "violation_evidence": null,
       "violation_tests": [
         "tests/test_hardening.py::HardeningTest.test_pr_uses_the_candidate_commit",
@@ -520,7 +522,7 @@
       ],
       "enforcement_level": "test",
       "evidence": "framework/notice.py::look_for_update compares framework versions. It does not fail the gate, does not run when CI is set, and can be turned off with CKELETIN_NO_UPDATE_NOTICE.",
-      "status": "met",
+      "status": "declared",
       "violation_evidence": null,
       "violation_tests": [
         "tests/test_notice.py::NoticeTest.test_newer_framework_is_shown"
@@ -532,7 +534,7 @@
       ],
       "enforcement_level": "test",
       "evidence": "framework/update.py::perform replaces framework/ only. It reports the version before and after, stops on a local difference, and can dry-run or restore.",
-      "status": "met",
+      "status": "declared",
       "violation_evidence": null,
       "violation_tests": [
         "tests/test_update_flow.py::UpdateFlowTest.test_dry_run_shows_a_difference"
@@ -544,7 +546,7 @@
       ],
       "enforcement_level": "test",
       "evidence": "framework/notice.py::Notice.as_dict and framework/update.py::UpdateResult.as_dict keep the comparison fields and the stop or discard fields.",
-      "status": "met",
+      "status": "declared",
       "violation_evidence": null,
       "violation_tests": [
         "tests/test_update_flow.py::UpdateFlowTest.test_result_fields"
@@ -556,7 +558,7 @@
       ],
       "enforcement_level": "test",
       "evidence": "ckeletin-project.toml holds [defaults] outside framework/. framework/config.py::load applies the flag, then the environment, then the config file, then that default, then the framework default.",
-      "status": "met",
+      "status": "declared",
       "violation_evidence": null,
       "violation_tests": [
         "tests/test_config.py::ConfigTest.test_unknown_project_default_fails"
@@ -569,7 +571,7 @@
       ],
       "enforcement_level": "test",
       "evidence": "framework/update.py::perform checks local changes and the imported revision. framework/update.py::replace_framework keeps the previous tree during replacement. The owner reviews and commits the two managed paths.",
-      "status": "met",
+      "status": "declared",
       "violation_evidence": null,
       "violation_tests": [
         "tests/test_hardening.py::HardeningTest.test_same_revision_keeps_the_installed_tree",
@@ -580,10 +582,9 @@
   },
   "summary": {
     "deferred": 0,
-    "met": 48,
+    "declared": 48,
     "not-met": 0,
     "partial": 0,
-    "passed": true,
     "total": 48
   },
   "feedback": [
@@ -653,7 +654,7 @@
     },
     {
       "id": "CKSPEC-CL-003",
-      "reason": "Unreleased has no date. A released heading with a bad date fails."
+      "reason": "Unreleased has no date. Every release heading needs a valid date in descending order."
     },
     {
       "id": "CKSPEC-CL-004",
@@ -661,15 +662,15 @@
     },
     {
       "id": "CKSPEC-CL-005",
-      "reason": "The heading is checked. An empty Unreleased section is still a section."
+      "reason": "Exactly one leading Unreleased heading is required."
     },
     {
       "id": "CKSPEC-CL-006",
-      "reason": "A git log pasted without commit headings would not match the pattern. The file in this tree is curated."
+      "reason": "Rejecting raw commit logs cannot establish review. Review evidence must identify the exact text."
     },
     {
       "id": "CKSPEC-CL-007",
-      "reason": "The check verifies the link format without fetching the comparison page."
+      "reason": "The check validates comparison endpoints without fetching the comparison page."
     },
     {
       "id": "CKSPEC-ENF-001",

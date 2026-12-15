@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- A project covering 849 of 1,000 statements now fails the 85% floor even when the displayed percentage rounds up. Changelog checks validate calendar dates, ordering, section placement and comparison links.
+- The spec 0.16.0 report lists declarations and the spec digest. It makes no claim that a person has reviewed the release text. Reviewers can approve it unchanged.
+- Projects initialized from v0.1.0 own their tests. Update any assertions tied to the old report format in tests/test_conform.py to check the declaration count and the vendored spec instead of a static pass flag.
+
 ### Changed
 
 - Consumer acceptance now tests upgrades from v0.1.0. It verifies that a framework edit committed locally stays protected even if it matches unreleased upstream work, and that restoring the original framework allows the upgrade to proceed.

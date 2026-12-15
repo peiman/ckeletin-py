@@ -78,8 +78,8 @@ def validate(root: Path, claims: dict[str, dict] | None = None) -> list[str]:
         errors.append("unmapped requirements: " + ", ".join(missing))
     if extra:
         errors.append("unknown requirements: " + ", ".join(extra))
-    if version != "0.15.0":
-        errors.append(f"spec version {version} is not 0.15.0")
+    if version != "0.16.0":
+        errors.append(f"spec version {version} is not 0.16.0")
     for req_id in sorted(claims):
         if req_id not in ids:
             continue
@@ -119,7 +119,7 @@ def validate(root: Path, claims: dict[str, dict] | None = None) -> list[str]:
 
 def _report(claims: dict[str, dict]) -> dict:
     version, ids = spec_document()
-    counts = {"met": 0, "partial": 0, "deferred": 0, "not-met": 0}
+    counts = {"declared": 0, "partial": 0, "deferred": 0, "not-met": 0}
     requirements = {}
     for req_id in sorted(ids):
         claim = claims[req_id]
@@ -134,15 +134,16 @@ def _report(claims: dict[str, dict]) -> dict:
             "violation_tests": [str(item) for item in claim.get("violation_tests") or []],
         }
     return {
+        "scope": "declarations",
+        "spec_sha256": json.loads(SPEC_FILE.read_text(encoding="utf-8"))["content_sha256"],
         "implementation": REFERENCE_NAME,
         "spec_version": version,
         "requirements": requirements,
         "summary": {
             "deferred": counts["deferred"],
-            "met": counts["met"],
+            "declared": counts["declared"],
             "not-met": counts["not-met"],
             "partial": counts["partial"],
-            "passed": counts["met"] == len(ids),
             "total": len(ids),
         },
         "feedback": feedback_for(claims),
@@ -153,6 +154,8 @@ def enforcement_text(claims: dict[str, dict] | None = None) -> str:
     claims = CLAIMS if claims is None else claims
     lines = [
         "# Enforcement audit",
+        "",
+        "These are declarations. Verification requires a run or review for the relevant source.",
         "",
         "Generated from `framework/mapping.py` and `framework/spec-requirements.json`.",
         "A rung below compile-time is recorded here. The requirement itself is unchanged.",
@@ -198,7 +201,7 @@ def run_conform(root: Path) -> tuple[int, str]:
     report, audit, errors = generate(root)
     if errors:
         return 1, "conform refused: " + "; ".join(errors)
-    unmet = [key for key, claim in CLAIMS.items() if claim.get("status") != "met"]
+    unmet = [key for key, claim in CLAIMS.items() if claim.get("status") != "declared"]
     if unmet:
         return 1, "conform refused: unmet requirements " + ", ".join(sorted(unmet))
     report_path = root / "conformance-report.json"
@@ -207,7 +210,7 @@ def run_conform(root: Path) -> tuple[int, str]:
     disk_audit = audit_path.read_text(encoding="utf-8") if audit_path.is_file() else ""
     if disk_report != report or disk_audit != audit:
         return 1, "conform drift: conformance-report.json or ENFORCEMENT.md does not match the mapping"
-    return 0, f"conform subject: {identity.name}; conform passed"
+    return 0, f"conform subject: {identity.name}; declaration checks passed. Execution and human review are recorded separately."
 
 
 def write_outputs(root: Path) -> list[str]:

@@ -1,4 +1,4 @@
-"""Conformance mapping for spec 0.15.0. The report is generated from this table."""
+"""Conformance mapping for spec 0.16.0. The report is generated from this table."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ def claim(
     proof: str = "",
 ) -> dict:
     return {
-        "status": "met",
+        "status": "declared",
         "enforcement_level": level,
         "evidence": evidence,
         "gap": gap,
@@ -140,7 +140,7 @@ CLAIMS: dict[str, dict] = {
     "CKSPEC-CL-003": claim(
         "script",
         "framework/checks/changelog.py::find_changelog_violations requires an ISO date on a released heading.",
-        "Unreleased has no date. A released heading with a bad date fails.",
+        "Unreleased has no date. Every release heading needs a valid date in descending order.",
         ["framework/checks/changelog.py::find_changelog_violations"],
         ["tests/test_docs.py::DocsTest.test_changelog_rejects_a_bad_date"],
     ),
@@ -154,21 +154,21 @@ CLAIMS: dict[str, dict] = {
     "CKSPEC-CL-005": claim(
         "script",
         "CHANGELOG.md has an Unreleased section. framework/checks/changelog.py::find_changelog_violations requires the heading.",
-        "The heading is checked. An empty Unreleased section is still a section.",
+        "Exactly one leading Unreleased heading is required.",
         ["framework/checks/changelog.py::find_changelog_violations"],
         ["tests/test_docs.py::DocsTest.test_changelog_requires_unreleased"],
     ),
     "CKSPEC-CL-006": claim(
-        "script",
-        "CHANGELOG.md is written by hand. framework/checks/changelog.py::find_changelog_violations rejects a raw commit heading.",
-        "A git log pasted without commit headings would not match the pattern. The file in this tree is curated.",
+        "honor-system",
+        "A human must review the final CHANGELOG.md before release. An unchanged draft is acceptable. framework/checks/changelog.py::find_changelog_violations rejects a raw commit heading.",
+        "Rejecting raw commit logs cannot establish review. Review evidence must identify the exact text.",
         ["framework/checks/changelog.py::find_changelog_violations"],
         ["tests/test_docs.py::DocsTest.test_changelog_rejects_a_git_log"],
     ),
     "CKSPEC-CL-007": claim(
         "script",
-        "CHANGELOG.md has an Unreleased link. framework/checks/changelog.py::find_changelog_violations requires it.",
-        "The check verifies the link format without fetching the comparison page.",
+        "CHANGELOG.md links each version and Unreleased. framework/checks/changelog.py::find_changelog_violations requires it.",
+        "The check validates comparison endpoints without fetching the comparison page.",
         ["framework/checks/changelog.py::find_changelog_violations"],
         ["tests/test_docs.py::DocsTest.test_changelog_requires_a_link"],
     ),

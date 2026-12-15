@@ -16,6 +16,26 @@ from tests.support import ROOT, copy_project
 
 
 class ConformTest(unittest.TestCase):
+    def test_exact_coverage_floor(self) -> None:
+        for covered, accepted in [(849, False), (850, True)]:
+            with self.subTest(covered=covered), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                (root / ".coveragerc").write_text((ROOT / ".coveragerc").read_text())
+                for name in ("app", "framework"):
+                    (root / name).mkdir()
+                    (root / name / "__init__.py").write_text("")
+                (root / "app/example.py").write_text(
+                    "def hit():\n" + "    n = 1\n" * (covered - 2)
+                    + "def miss():\n" + "    n = 1\n" * (1000 - covered)
+                )
+                (root / "test_app.py").write_text(
+                    "from app import example\ndef test_hit():\n    example.hit()\n"
+                )
+                failures = coverage_failures(root)
+                self.assertEqual(not failures, accepted, failures)
+                if failures:
+                    self.assertIn("849/1000", failures[0])
+
     def test_missing_requirement_fails_closed(self) -> None:
         claims = {key: value for key, value in CLAIMS.items() if key != "CKSPEC-ARCH-001"}
         report, _audit, errors = generate(ROOT, claims)
@@ -77,10 +97,13 @@ class ConformTest(unittest.TestCase):
         self.assertEqual(first, second)
         self.assertEqual(audit_first, audit_second)
         payload = json.loads(first)
-        self.assertEqual(payload["spec_version"], "0.15.0")
-        self.assertEqual(payload["summary"]["total"], 48)
-        self.assertEqual(payload["summary"]["met"], 48)
-        self.assertTrue(payload["summary"]["passed"])
+        self.assertEqual(payload["spec_version"], json.loads((ROOT / "framework/spec-requirements.json").read_text())["spec_version"])
+        self.assertEqual(payload["scope"], "declarations")
+        self.assertEqual(payload["spec_sha256"], json.loads((ROOT / "framework/spec-requirements.json").read_text())["content_sha256"])
+        self.assertEqual(payload["summary"]["total"], len(CLAIMS))
+        self.assertEqual(payload["summary"]["declared"], len(CLAIMS))
+        self.assertNotIn("passed", payload["summary"])
+        self.assertEqual({row["status"] for row in payload["requirements"].values()}, {"declared"})
         self.assertEqual(len(payload["feedback"]), 48)
 
     def test_report_matches_the_mapping(self) -> None:
