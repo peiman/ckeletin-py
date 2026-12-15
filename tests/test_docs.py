@@ -81,6 +81,26 @@ class DocsTest(unittest.TestCase):
             violations = find_agent_violations(root)
         self.assertTrue(any("Purpose" in item for item in violations))
 
+    def test_changelog_checks_all_releases(self) -> None:
+        fixture = GOOD_CHANGELOG.split("[Unreleased]:")[0] + (
+            "## [1.1.0] - 2024-02-29\n### Fixed\n- Correction\n"
+            "## [1.0.0] - 2024-01-01\n### Added\n- First release\n"
+            "[Unreleased]: https://example.com/compare/v1.1.0...HEAD\n"
+            "[1.1.0]: https://example.com/compare/v1.0.0...v1.1.0\n"
+            "[1.0.0]: https://example.com/releases/tag/v1.0.0\n"
+        )
+        self.assertEqual(self._changelog(fixture), [])
+        for old, new in [
+            ("2024-02-29", "2024-02-30"), ("2024-01-01", "2025-01-01"),
+            ("2024-01-01", "01/01/2024"), ("### Added", "### Miscellaneous"),
+            ("[1.1.0]:", "[1.4.0]:"), ("...v1.1.0", "...v1.0.0"),
+            ("## [Unreleased]", "## [Unreleased]\n## [Unreleased]"),
+        ]:
+            with self.subTest(new=new):
+                self.assertTrue(self._changelog(fixture.replace(old, new)))
+        moved = fixture.replace("## [Unreleased]", "").replace("### Added", "## [Unreleased]\n### Added")
+        self.assertTrue(self._changelog(moved))
+
     def test_changelog_missing(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             self.assertEqual(find_changelog_violations(Path(tmp)), ["CHANGELOG.md is missing"])

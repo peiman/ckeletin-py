@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import date
 import re
 from pathlib import Path
 
@@ -25,8 +26,42 @@ def find_changelog_violations(root: Path) -> list[str]:
         violations.append("CHANGELOG.md has no Unreleased link")
     if re.search(r"(?m)^commit [0-9a-f]{7,40}\b", text):
         violations.append("CHANGELOG.md looks like a raw git log")
+    headings = [line for line in text.splitlines() if line.startswith("## [")]
+    if headings[:1] != ["## [Unreleased]"] or headings.count("## [Unreleased]") != 1:
+        violations.append("CHANGELOG.md requires one leading Unreleased heading")
+    versions = []
+    previous_date = None
+    links = {}
     for number, line in enumerate(text.splitlines(), start=1):
+        link = re.fullmatch(r"\[([^]]+)\]: (https?://\S+)", line)
+        if link:
+            if link[1] in links:
+                violations.append(f"CHANGELOG.md:{number}: duplicate reference")
+            links[link[1]] = link[2]
+        if line.startswith("### ") and line[4:] not in {
+            "Added", "Changed", "Deprecated", "Removed", "Fixed", "Security",
+        }:
+            violations.append(f"CHANGELOG.md:{number}: unknown category")
         if line.startswith("## [") and not line.startswith("## [Unreleased]"):
-            if not VERSION_HEADING.match(line):
+            match = VERSION_HEADING.fullmatch(line)
+            if not match:
                 violations.append(f"CHANGELOG.md:{number}: version heading is not ISO 8601")
+                continue
+            versions.append(match[1])
+            try:
+                released = date.fromisoformat(match[2])
+            except ValueError:
+                violations.append(f"CHANGELOG.md:{number}: invalid calendar date")
+                continue
+            if previous_date and released > previous_date:
+                violations.append(f"CHANGELOG.md:{number}: releases must be newest first")
+            previous_date = released
+    if len(versions) != len(set(versions)):
+        violations.append("CHANGELOG.md contains a repeated version")
+    for newer, older in zip(["Unreleased"] + versions, versions):
+        target = "HEAD" if newer == "Unreleased" else f"v{newer}"
+        if not links.get(newer, "").endswith(f"/compare/v{older}...{target}"):
+            violations.append(f"CHANGELOG.md needs a comparison from {older} to {newer}")
+    if versions and versions[-1] not in links:
+        violations.append("CHANGELOG.md needs an initial release link")
     return violations

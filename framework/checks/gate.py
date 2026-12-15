@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import subprocess
 import sys
@@ -62,6 +63,22 @@ def coverage_failures(root: Path) -> list[str]:
     )
     if report.returncode != 0:
         return [(report.stdout or report.stderr).strip() or "coverage is below the floor"]
+    # coverage.py rounds its displayed percentage. Compare the raw counts too.
+    counts = subprocess.run(
+        [sys.executable, "-m", "coverage", "json", f"--rcfile={rc}", "--fail-under=0", "-o", "-"],
+        cwd=root, env=env, capture_output=True, text=True, check=False,
+    )
+    if counts.returncode:
+        return [counts.stderr.strip() or "missing statement counts"]
+    try:
+        totals = json.loads(counts.stdout)["totals"]
+        covered, total = totals["covered_lines"], totals["num_statements"]
+        if type(covered) is not int or type(total) is not int or not 0 <= covered <= total or total == 0:
+            raise ValueError
+    except (ValueError, KeyError, TypeError):
+        return ["invalid statement counts"]
+    if 100 * covered < 85 * total:
+        return [f"{covered}/{total} statements covered, below 85%"]
     return []
 
 
