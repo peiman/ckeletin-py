@@ -78,8 +78,8 @@ def validate(root: Path, claims: dict[str, dict] | None = None) -> list[str]:
         errors.append("unmapped requirements: " + ", ".join(missing))
     if extra:
         errors.append("unknown requirements: " + ", ".join(extra))
-    if version != "0.16.0":
-        errors.append(f"spec version {version} is not 0.16.0")
+    if version != "0.17.0":
+        errors.append(f"spec version {version} is not 0.17.0")
     for req_id in sorted(claims):
         if req_id not in ids:
             continue

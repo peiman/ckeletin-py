@@ -1,8 +1,8 @@
 {
   "scope": "declarations",
-  "spec_sha256": "d1defcd690f3265ac6a600e5582a99fd45e9a337160cbae99e0054e6047a6b9a",
+  "spec_sha256": "95149a5d49ab25fbf0499254c7c070bf703fd5ec1819750b29f596781ff73134",
   "implementation": "ckeletin-py",
-  "spec_version": "0.16.0",
+  "spec_version": "0.17.0",
   "requirements": {
     "CKSPEC-AGENT-001": {
       "checks": [
@@ -730,7 +730,7 @@
     },
     {
       "id": "CKSPEC-OUT-004",
-      "reason": "The audit line stores the rendered text. Commands in this tree do not emit generated artifacts, so the metadata-only case is unused."
+      "reason": "argparse handles help and usage errors before loading settings. The version command uses normal audited output. Commands in this tree do not emit generated artifacts."
     },
     {
       "id": "CKSPEC-OUT-005",
