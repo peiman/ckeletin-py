@@ -14,6 +14,7 @@ from framework.checks.config_keys import find_raw_config_gets
 from framework.checks.layers import find_layer_violations
 from framework.checks.mocks import find_mock_violations
 from framework.checks.thin_commands import find_fat_commands
+from framework.config import KEY_APP_LOG_FILE, env_name
 from framework.conform import run_conform
 from framework.project import is_reference
 
@@ -39,6 +40,9 @@ def coverage_failures(root: Path) -> list[str]:
     if not rc.is_file():
         return [".coveragerc is missing"]
     env = os.environ.copy()
+    # Test commands own their audit destinations. Only the outer check
+    # should record its result in the caller's log.
+    env.pop(env_name(KEY_APP_LOG_FILE), None)
     env["CKELETIN_COVERAGE_CHILD"] = "1"
     env["COVERAGE_FILE"] = str(root / ".coverage")
     command = [

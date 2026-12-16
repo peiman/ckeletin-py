@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Keep test output out of the audit file selected through `CKELETIN_APP_LOG_FILE` when running `check`. The command still records its own result there.
+
 - Configuration errors respect the requested output mode and audit destination from the environment. An explicit output flag still takes precedence.
 
 - Audit records preserve the error code and message. A short write or failed flush no longer counts as delivered output.

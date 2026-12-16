@@ -12,10 +12,21 @@ from framework.checks.gate import coverage_failures, static_failures
 from framework.conform import feedback_for, generate, run_conform
 from framework.mapping import CLAIMS
 from framework.release import release_gate
-from tests.support import ROOT, copy_project
+from tests.support import ROOT, copy_project, temporary_env
 
 
 class ConformTest(unittest.TestCase):
+    def test_coverage_children_do_not_inherit_the_caller_audit_log(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / ".coveragerc").write_text("[run]\nsource = sample\n")
+            (root / "sample.py").write_text("import os\nlog = os.environ.get('CKELETIN_APP_LOG_FILE')\n")
+            (root / "test_sample.py").write_text(
+                "import sample\ndef test_log():\n    assert sample.log is None\n"
+            )
+            with temporary_env(CKELETIN_APP_LOG_FILE=str(root / "caller.log")):
+                self.assertEqual(coverage_failures(root), [])
+
     def test_exact_coverage_floor(self) -> None:
         for covered, accepted in [(849, False), (850, True)]:
             with self.subTest(covered=covered), tempfile.TemporaryDirectory() as tmp:

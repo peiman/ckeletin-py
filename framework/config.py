@@ -28,7 +28,7 @@ def get(key: str) -> str:
         raise KeyError(f"unknown config key: {key}") from None
 
 
-def _env_name(key: str) -> str:
+def env_name(key: str) -> str:
     return ENV_PREFIX + key.upper().replace(".", "_")
 
 
@@ -88,7 +88,7 @@ def error_settings(root: Path, *, output: str | None) -> Settings:
 
 def _apply_overrides(root: Path, values: dict[str, str], output: str | None) -> Settings:
     for key in REGISTRY:
-        env = os.environ.get(_env_name(key))
+        env = os.environ.get(env_name(key))
         if env is not None:
             values[key] = env
     if output is not None:
