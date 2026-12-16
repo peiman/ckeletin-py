@@ -33,7 +33,7 @@ def provenance(root: Path) -> dict[str, str]:
     commit = _one(root, "rev-parse", "HEAD")
     date = _one(root, "log", "-1", "--format=%cs")
     try:
-        porcelain = _git(root, "status", "--porcelain")
+        porcelain = _git(root, "status", "--porcelain", "--untracked-files=no")
         dirty = "true" if porcelain else "false"
     except (OSError, subprocess.CalledProcessError):
         dirty = "unknown"

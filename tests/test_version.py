@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 
 from framework.buildinfo import provenance
-from tests.support import ROOT, run
+from tests.support import ROOT, commit_all, git_init, run
 
 
 class VersionTest(unittest.TestCase):
@@ -27,6 +27,18 @@ class VersionTest(unittest.TestCase):
             info = provenance(root)
         self.assertEqual(info["version"], "1.2.3")
         self.assertEqual(info["commit"], "unknown")
+
+    def test_dirty_tracks_only_changes_to_tracked_files(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            git_init(root)
+            version = root / "VERSION"
+            version.write_text("1.2.3")
+            commit_all(root, "First build")
+            (root / "scratch").touch()
+            self.assertEqual(provenance(root)["dirty"], "false")
+            version.write_text("1.2.4")
+            self.assertEqual(provenance(root)["dirty"], "true")
 
     def test_cli_prints_four_fields(self) -> None:
         proc = run([sys.executable, "-m", "app", "version"], ROOT)
