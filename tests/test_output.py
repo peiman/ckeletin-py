@@ -63,6 +63,8 @@ class OutputTest(unittest.TestCase):
                 err=err,
             )
             payload = json.loads(out.getvalue())
+            audit = (root / "logs" / "app.log").read_text(encoding="utf-8").splitlines()
+            self.assertEqual(json.loads(audit[-1])["error"], payload["error"])
         self.assertEqual(code, 1)
         self.assertIsNone(payload["data"])
         self.assertEqual(payload["error"], {"code": "nope", "message": "bad"})
@@ -129,6 +131,18 @@ class OutputTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertEqual(out.getvalue(), "")
         self.assertIn("audit log", err.getvalue())
+
+    def test_short_write_never_claims_delivery(self) -> None:
+        class Short(StringIO):
+            def write(self, text: str) -> int:
+                return super().write(text[:1])
+
+        for mode in ("text", "json"):
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                code = render(command="hello", data={}, text="hello", settings=load(root, output=mode), out=Short())
+                self.assertNotEqual(code, 0)
+                self.assertEqual((root / "logs" / "app.log").read_bytes(), b"")
 
     def test_user_write_failure_does_not_log(self) -> None:
         class Boom(StringIO):
