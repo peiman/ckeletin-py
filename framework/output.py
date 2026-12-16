@@ -32,13 +32,13 @@ def _envelope(command: str, data, error: dict | None) -> dict:
 
 def _write_user(text: str, blob: dict, settings: Settings, out: TextIO, err: TextIO) -> None:
     if settings.value(KEY_APP_OUTPUT_FORMAT) == "json":
-        out.write(json.dumps(blob, sort_keys=True) + "\n")
-        return
-    if blob["status"] == "error":
-        message = blob["error"]["message"]
-        err.write(f"{message}\n")
-        return
-    out.write(text)
+        text = json.dumps(blob, sort_keys=True) + "\n"
+    elif blob["status"] == "error":
+        out = err
+        text = blob["error"]["message"] + "\n"
+    if out.write(text) != len(text):
+        raise OSError("incomplete user output")
+    out.flush()
 
 
 def render(
@@ -61,16 +61,16 @@ def render(
     except OSError as exc:
         failure = {"code": "audit_log", "message": f"audit log: {exc.strerror or exc}"}
         blob = _envelope(command, None, failure)
-        _write_user("", blob, settings, out, err)
+        try:
+            _write_user("", blob, settings, out, err)
+        except OSError:
+            pass
         return 1
 
     err_obj = None if error is None else {"code": error[0], "message": error[1]}
     blob = _envelope(command, data, err_obj)
     try:
         _write_user(text, blob, settings, out, err)
-        # A buffered write can succeed before the operating system sees it.
-        stream = err if err_obj and settings.value(KEY_APP_OUTPUT_FORMAT) != "json" else out
-        stream.flush()
     except OSError:
         handle.close()
         return 1
@@ -79,6 +79,7 @@ def render(
         "command": command,
         "level": "error" if err_obj else "info",
         "data": blob["data"],
+        "error": blob["error"],
         "rendered": text if err_obj is None else err_obj["message"],
     }
     handle.write(json.dumps(record, sort_keys=True) + "\n")
