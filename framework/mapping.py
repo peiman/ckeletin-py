@@ -1,4 +1,4 @@
-"""Conformance mapping for spec 0.16.0. The report is generated from this table."""
+"""Conformance mapping for spec 0.17.0. The report is generated from this table."""
 
 from __future__ import annotations
 
@@ -273,7 +273,7 @@ CLAIMS: dict[str, dict] = {
     "CKSPEC-OUT-004": claim(
         "test",
         "framework/output.py::render opens the log, writes the user-facing stream, then writes one audit line. An audit-init failure is an error envelope and a non-zero exit.",
-        "The audit line stores the rendered text. Commands in this tree do not emit generated artifacts, so the metadata-only case is unused.",
+        "argparse handles help and usage errors before loading settings. The version command uses normal audited output. Commands in this tree do not emit generated artifacts.",
         ["framework/output.py::render"],
         ["tests/test_output.py::OutputTest.test_audit_init_failure_is_an_error"],
     ),

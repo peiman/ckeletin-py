@@ -42,7 +42,7 @@ A rung below compile-time is recorded here. The requirement itself is unchanged.
 | CKSPEC-OUT-001 | declared | test | The split is tested at the renderer. A command that bypasses it is caught by framework/checks/layers.py::direct_writes. |
 | CKSPEC-OUT-002 | declared | test | Parser errors before a command resolves stay argparse text. Every command after that uses the renderer. |
 | CKSPEC-OUT-003 | declared | test | The envelope is one function. A command that prints its own JSON would be a direct write and fail framework/checks/layers.py::direct_writes. |
-| CKSPEC-OUT-004 | declared | test | The audit line stores the rendered text. Commands in this tree do not emit generated artifacts, so the metadata-only case is unused. |
+| CKSPEC-OUT-004 | declared | test | argparse handles help and usage errors before loading settings. The version command uses normal audited output. Commands in this tree do not emit generated artifacts. |
 | CKSPEC-OUT-005 | declared | linter | The linter sees imports. The script sees print and stdout writes. A write through a renamed builtin is outside both. |
 | CKSPEC-OUT-006 | declared | test | The values come from a version file and from git. A dirty tree is reported. It is not compared to a published release. |
 | CKSPEC-TEST-001 | declared | honor-system | Test-first order is not recoverable after the files exist. The rule is documented and unenforced. |

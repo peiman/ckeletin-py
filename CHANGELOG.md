@@ -18,6 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Adopt spec 0.17.0. Help and usage errors exit before logging starts. The version command still writes an audit record.
+
 - Consumer acceptance now tests upgrades from v0.1.0. It verifies that a framework edit committed locally stays protected even if it matches unreleased upstream work, and that restoring the original framework allows the upgrade to proceed.
 
 ## [0.1.0] - 2026-12-13
