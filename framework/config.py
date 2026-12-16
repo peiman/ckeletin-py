@@ -78,6 +78,15 @@ def load(root: Path, *, output: str | None = None, config_path: Path | None = No
     values.update(_table(root / "ckeletin-project.toml", "defaults"))
     if config_path is not None:
         values.update(_table(Path(config_path), "options"))
+    return _apply_overrides(root, values, output)
+
+
+def error_settings(root: Path, *, output: str | None) -> Settings:
+    """Use known overrides without re-reading a file that failed to load."""
+    return _apply_overrides(root.resolve(), dict(REGISTRY), output)
+
+
+def _apply_overrides(root: Path, values: dict[str, str], output: str | None) -> Settings:
     for key in REGISTRY:
         env = os.environ.get(_env_name(key))
         if env is not None:

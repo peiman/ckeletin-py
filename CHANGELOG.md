@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Configuration errors respect the requested output mode and audit destination from the environment. An explicit output flag still takes precedence.
+
 - Audit records preserve the error code and message. A short write or failed flush no longer counts as delivered output.
 
 - Version output ignores untracked files when reporting whether tracked source has changed.
