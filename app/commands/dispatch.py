@@ -7,7 +7,7 @@ import sys
 import tomllib
 from pathlib import Path
 
-from framework.config import KEY_APP_OUTPUT_FORMAT, REGISTRY, Settings, load
+from framework.config import error_settings, load
 from framework.project import REFERENCE_NAME, read_identity
 from framework.output import render
 
@@ -43,8 +43,9 @@ def main(argv: list[str] | None = None) -> int:
         settings = load(Path.cwd(), output=namespace.output, config_path=config_path)
     except (KeyError, OSError, tomllib.TOMLDecodeError) as exc:
         message = exc.args[0] if exc.args else "invalid configuration"
-        fallback = Settings(Path.cwd(), {**REGISTRY, KEY_APP_OUTPUT_FORMAT: namespace.output or "text"})
-        render(command=namespace.command, data=None, text="", settings=fallback, error=("config", str(message)))
+        fallback = error_settings(Path.cwd(), output=namespace.output)
+        path = getattr(namespace, "_command_path", namespace.command)
+        render(command=path, data=None, text="", settings=fallback, error=("config", str(message)))
         return 2
     chosen = next(command for command in commands if command.name == namespace.command)
     return chosen.run(settings, namespace)

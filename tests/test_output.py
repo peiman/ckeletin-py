@@ -186,6 +186,31 @@ class OutputTest(unittest.TestCase):
             self.assertNotEqual(code, 0)
             self.assertFalse(any(p.read_bytes() for p in root.rglob("*.log")))
 
+    def test_bad_config_preserves_environment_mode_and_flag_precedence(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "bad.toml").write_text("[broken", encoding="utf-8")
+            for env_mode, flags, expected in [
+                ("json", [], "json"),
+                ("json", ["--output", "text"], "text"),
+                ("text", ["--output", "json"], "json"),
+            ]:
+                with self.subTest(env_mode=env_mode, flags=flags):
+                    env = {**os.environ, "PYTHONPATH": str(ROOT), "CKELETIN_APP_OUTPUT_FORMAT": env_mode,
+                           "CKELETIN_APP_LOG_FILE": str(root / "error.log")}
+                    result = run([sys.executable, "-m", "app", *flags, "--config", "bad.toml", "hello"], root, env)
+                    self.assertEqual(result.returncode, 2)
+                    if expected == "json":
+                        self.assertEqual(result.stderr, "")
+                        body = json.loads(result.stdout)
+                        self.assertEqual((body["status"], body["command"]), ("error", "hello"))
+                        self.assertEqual(body["error"]["code"], "config")
+                    else:
+                        self.assertEqual(result.stdout, "")
+                        self.assertTrue(result.stderr)
+            self.assertEqual(len((root / "error.log").read_text().splitlines()), 3)
+            self.assertFalse((root / "logs").exists())
+
     def test_flag_beats_config(self) -> None:
         env = os.environ.copy()
         env["PYTHONPATH"] = str(ROOT)
