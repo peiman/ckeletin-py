@@ -140,10 +140,21 @@ class DocsTest(unittest.TestCase):
             root = Path(tmp)
             tests = root / "tests"
             tests.mkdir()
-            (tests / "test_bad.py").write_text("from unittest.mock import Mock\n", encoding="utf-8")
+            (tests / "test_bad.py").write_text(
+                "from unittest.mock import Mock\n"
+                "from unittest import TestCase, mock as fake\n"
+                "import os, pytest_mock.plugin as plugin\n"
+                "from pytest_mock.plugin import MockerFixture\n"
+                "import unittest.mock as fake\n"
+                "from .unittest.mock import local\n"
+                "from ..unittest import mock\n"
+                "from unittest import TestCase\n"
+                "import pytest_mocking, unittest.mockery\n",
+                encoding="utf-8",
+            )
             self.assertEqual(
                 find_mock_violations(root),
-                ["tests/test_bad.py:1: mock framework import"],
+                [f"tests/test_bad.py:{n}: mock framework import" for n in range(1, 6)],
             )
 
     def test_the_runner_import_is_allowed(self) -> None:

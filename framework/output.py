@@ -57,7 +57,8 @@ def render(
     log_path = settings.root / settings.value(KEY_APP_LOG_FILE)
     try:
         log_path.parent.mkdir(parents=True, exist_ok=True)
-        handle: IO[str] = (opener or log_path.open)("a", encoding="utf-8")
+        open_log = log_path.open if opener is None else opener
+        handle: IO[str] = open_log("a", encoding="utf-8")
     except OSError as exc:
         failure = {"code": "audit_log", "message": f"audit log: {exc.strerror or exc}"}
         blob = _envelope(command, None, failure)

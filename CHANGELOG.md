@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The renderer now honors a supplied log opener even when its truth value is false.
+
+- The test import check catches aliases such as `from unittest import mock as fake` and imports of mock submodules. Relative imports of local modules remain valid.
+
 - The optional layer tests now use a separate example project so custom commands can import your business logic without breaking `check`.
 
 - The layer check accepts projects without `app.logic` or `app.public`. It applies the remaining import rules in a temporary copy and preserves your `.importlinter`.
