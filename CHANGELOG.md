@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The optional layer tests now use a separate example project so custom commands can import your business logic without breaking `check`.
+
 - The layer check accepts projects without `app.logic` or `app.public`. It applies the remaining import rules in a temporary copy and preserves your `.importlinter`.
 
 - The layer check now inspects the body of `entry()` and the exit guard in `app/__main__.py`. Keep custom startup work in the command layer.

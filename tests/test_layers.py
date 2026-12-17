@@ -155,21 +155,27 @@ class LayersTest(unittest.TestCase):
     def test_framework_importing_logic_is_broken(self) -> None:
         self._plant("framework/bad.py", "import app.logic.greeting\n")
 
+    @staticmethod
+    def _projection(project: Path, missing: tuple[str, ...]) -> None:
+        # Keep the real contracts, but never remove packages from an application's
+        # import graph. Custom commands can legitimately depend on those packages.
+        for package in ("framework", "app", "app/commands", "app/logic", "app/public"):
+            if Path(package).name in missing:
+                continue
+            directory = project / package
+            directory.mkdir(parents=True)
+            (directory / "__init__.py").touch()
+        (project / "app/__main__.py").touch()
+        (project / "framework/output.py").touch()
+        shutil.copyfile(ROOT / ".importlinter", project / ".importlinter")
+
     def test_optional_layers_do_not_disable_other_contracts(self) -> None:
         for missing in (("public",), ("logic",), ("logic", "public")):
             with self.subTest(missing=missing), tempfile.TemporaryDirectory() as tmp:
                 project = Path(tmp) / "project"
-                copy_project(project)
+                self._projection(project, missing)
                 config = project / ".importlinter"
                 original = config.read_bytes()
-                for name in missing:
-                    shutil.rmtree(project / "app" / name, ignore_errors=True)
-                if "logic" in missing:
-                    hello = project / "app/commands/hello.py"
-                    code = hello.read_text(encoding="utf-8")
-                    code = code.replace("from app.logic.greeting import greet", "")
-                    code = code.replace("greet(settings.value(KEY_APP_MESSAGE))", "settings.value(KEY_APP_MESSAGE)")
-                    hello.write_text(code, encoding="utf-8")
                 self.assertEqual(import_contracts(project), [])
                 (project / "framework/bad.py").write_text("import app.commands\n", encoding="utf-8")
                 self.assertIn("BROKEN", import_contracts(project)[0])
@@ -180,8 +186,7 @@ class LayersTest(unittest.TestCase):
     def test_missing_layer_still_referenced_is_rejected(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             project = Path(tmp) / "project"
-            copy_project(project)
-            shutil.rmtree(project / "app/public", ignore_errors=True)
+            self._projection(project, ("public",))
             file = project / "app/commands/bad.py"
             file.write_text("from .. import public as api\n", encoding="utf-8")
             self.assertIn("app/commands/bad.py:1: imports absent layer app.public",
