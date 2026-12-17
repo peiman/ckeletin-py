@@ -48,6 +48,7 @@ def render(
     text: str,
     settings: Settings,
     error: tuple[str, str] | None = None,
+    error_details: dict | None = None,
     out: TextIO | None = None,
     err: TextIO | None = None,
     opener=None,
@@ -60,7 +61,7 @@ def render(
         open_log = log_path.open if opener is None else opener
         handle: IO[str] = open_log("a", encoding="utf-8")
     except OSError as exc:
-        failure = {"code": "audit_log", "message": f"audit log: {exc.strerror or exc}"}
+        failure = {"code": "audit_log", "message": f"audit log: {exc.strerror or exc}", "details": None}
         blob = _envelope(command, None, failure)
         try:
             _write_user("", blob, settings, out, err)
@@ -68,7 +69,7 @@ def render(
             pass
         return 1
 
-    err_obj = None if error is None else {"code": error[0], "message": error[1]}
+    err_obj = None if error is None else {"code": error[0], "message": error[1], "details": error_details}
     blob = _envelope(command, data, err_obj)
     try:
         _write_user(text, blob, settings, out, err)

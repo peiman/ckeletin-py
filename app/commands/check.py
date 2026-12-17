@@ -27,6 +27,7 @@ def run(settings: Settings, ns=None) -> int:
             text="",
             settings=settings,
             error=("check", message),
+            error_details={"framework_update": notice.as_dict()},
         )
         _status(settings, notice)
         return 1 if rendered == 0 else rendered

@@ -97,6 +97,9 @@ class InProcessCliTest(unittest.TestCase):
             (origin / "framework" / "VERSION").write_text("0.4.0\n", encoding="utf-8")
             git_init(origin)
             commit_all(origin, "version")
+            subprocess.run(["git", "-C", str(origin), "switch", "-c", "stable"], check=True, capture_output=True)
+            (origin / "framework" / "VERSION").write_text("0.5.0\n", encoding="utf-8")
+            commit_all(origin, "stable")
             subprocess.run(
                 ["git", "clone", "--bare", str(origin), str(bare)],
                 check=True,
@@ -109,7 +112,8 @@ class InProcessCliTest(unittest.TestCase):
                 check=True,
                 capture_output=True,
             )
-            self.assertEqual(upstream_version(project), "0.4.0")
+            subprocess.run(["git", "-C", str(project), "fetch", "origin", "main"], check=True, capture_output=True)
+            self.assertEqual(upstream_version(project), "0.5.0")
 
     def test_missing_framework_stops(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
