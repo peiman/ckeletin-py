@@ -71,25 +71,19 @@ def upstream_version(root: Path) -> str | None:
     if result is None or result.returncode != 0:
         return None
     remote = result.stdout.strip()
-    local = Path(remote)
-    if local.is_dir():
+    local = root / remote
+    if local.is_dir() and not (local / ".git").exists():
+        # A plain local distribution may have a VERSION but no Git history.
         version = local / "framework" / "VERSION"
         if version.is_file():
-            text = version.read_text(encoding="utf-8").strip()
-            if text:
-                return text
-    for ref in ("origin/main", "origin/master", "origin/HEAD"):
-        found = _version_at(root, ref)
-        if found:
-            return found
-    fetched = _git(root, "fetch", "--depth", "1", "origin", timeout=5)
+            return version.read_text(encoding="utf-8").strip() or None
+    # Ask the remote for its current default even if origin/main is cached.
+    # Do not overwrite another operation's FETCH_HEAD or fetch unrelated tags.
+    ref = "refs/ckeletin/notice"
+    fetched = _git(root, "fetch", "--no-tags", "--no-write-fetch-head", "origin", f"+HEAD:{ref}", timeout=5)
     if fetched is None or fetched.returncode != 0:
         return None
-    for ref in ("origin/main", "origin/master", "FETCH_HEAD"):
-        found = _version_at(root, ref)
-        if found:
-            return found
-    return None
+    return _version_at(root, ref)
 
 
 def look_for_update(root: Path, upstream: Path | None = None) -> Notice:

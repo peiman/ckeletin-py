@@ -29,5 +29,8 @@ def run(settings: Settings, ns=None) -> int:
     )
     if result.stopped:
         details = f"{result.message}\n{result.difference}".strip()
-        return render(command="update", data=None, text="", settings=settings, error=("update_stopped", details))
+        return render(
+            command="update", data=None, text="", settings=settings,
+            error=("update_stopped", details), error_details=result.as_dict(),
+        )
     return render(command="update", data=result.as_dict(), text=f"{result.message}\n", settings=settings)

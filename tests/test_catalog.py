@@ -33,6 +33,20 @@ class CatalogTest(unittest.TestCase):
         self.assertFalse(dry["takes_value"])
         self.assertEqual(update["commands"], [])
 
+    def test_update_stop_has_machine_readable_details(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            proc = run([sys.executable, "-m", "app", "--output", "json", "update", "--upstream", tmp, "--dry-run"], ROOT)
+        self.assertNotEqual(proc.returncode, 0)
+        body = json.loads(proc.stdout)
+        self.assertIsNone(body["data"])
+        self.assertEqual(body["error"]["code"], "update_stopped")
+        details = body["error"]["details"]
+        self.assertTrue(details["stopped"])
+        self.assertFalse(details["kept"])
+        self.assertFalse(details["discarded"])
+        self.assertEqual(details["before"], (ROOT / "framework" / "VERSION").read_text().strip())
+        self.assertEqual(details["after"], details["before"])
+
     def test_every_command_has_json(self) -> None:
         env = os.environ.copy()
         env["CKELETIN_COVERAGE_CHILD"] = "1"

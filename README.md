@@ -110,6 +110,13 @@ The catalog names the project `demo`. Initialize version control in the project 
 
 Point `--upstream` at a local source checkout that contains the recorded revision. Preview with `python -m app update --upstream PATH --check` and apply with `python -m app update --upstream PATH`. Review and commit the updated framework and import record together. Repeating that revision leaves both in place.
 
+In JSON mode, `check` reports the comparison with the default branch of
+`origin` in `data.framework_update`. A failed check puts the notice in
+`error.details.framework_update`. A successful `update` reports `before`,
+`after`, `kept`, `stopped` and `discarded` in `data`. On an update refusal
+read those fields from `error.details`. The top-level `data` stays null on
+failure. Errors without additional details use `details: null`.
+
 If replacement is interrupted, confirm the updater has stopped. Save the worktree and index, including any `.ckeletin-update-*` directory. When the old import record is still present, move the partial `framework/` aside and move the matching `previous/` backup back to `framework/`. If the record changed too, restore both paths from the last reviewed commit after preserving any edits. Keep unrelated staged files and drafts. Run `python -m app check` and a familiar command before retrying.
 
 ## Layout

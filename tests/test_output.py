@@ -92,7 +92,7 @@ class OutputTest(unittest.TestCase):
             self.assertEqual(json.loads(audit[-1])["error"], payload["error"])
         self.assertEqual(code, 1)
         self.assertIsNone(payload["data"])
-        self.assertEqual(payload["error"], {"code": "nope", "message": "bad"})
+        self.assertEqual(payload["error"], {"code": "nope", "message": "bad", "details": None})
         self.assertEqual(err.getvalue(), "")
 
     def test_text_error_uses_stderr(self) -> None:
