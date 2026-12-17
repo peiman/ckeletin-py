@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Use the upstream repository’s HEAD when no ref is supplied. An explicit `--ref main` still selects `main`.
+
 - The renderer now honors a supplied log opener even when its truth value is false.
 
 - The test import check catches aliases such as `from unittest import mock as fake` and imports of mock submodules. Relative imports of local modules remain valid.

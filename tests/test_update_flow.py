@@ -34,6 +34,15 @@ def base_pair(tmp: Path) -> tuple[Path, Path]:
 
 
 class UpdateFlowTest(unittest.TestCase):
+    def test_default_and_explicit_ref_are_distinct(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            project, upstream = base_pair(Path(tmp))
+            subprocess.run(["git", "-C", str(upstream), "switch", "-c", "stable"], check=True, capture_output=True)
+            (upstream / "framework" / "VERSION").write_text("0.3.0\n", encoding="utf-8")
+            commit_all(upstream, "advance stable")
+            self.assertEqual(perform(project, upstream, dry_run=True, ref="main").after, "0.2.0")
+            self.assertEqual(perform(project, upstream).after, "0.3.0")
+
     def test_replace_reports_versions(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             project, upstream = base_pair(Path(tmp))
