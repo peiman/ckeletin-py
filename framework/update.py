@@ -127,14 +127,6 @@ def _version_of(tree: Path) -> str:
     return path.read_text(encoding="utf-8").strip() or "unknown"
 
 
-def _default_ref(upstream_repo: Path) -> str:
-    for candidate in ("main", "master"):
-        found = _git(upstream_repo, "rev-parse", "--verify", "--quiet", candidate)
-        if found.returncode == 0:
-            return candidate
-    return "HEAD"
-
-
 def _extract(repo: Path, ref: str, dest: Path) -> str | None:
     raw = subprocess.run(
         ["git", "-C", str(repo), "archive", ref, "framework"],
@@ -237,7 +229,7 @@ def perform(
             "stopped: committed local framework difference",
         )
 
-    target = ref or _default_ref(upstream_repo)
+    target = ref or "HEAD"
     resolved = _git(upstream_repo, "rev-parse", "--verify", "--end-of-options", f"{target}^{{commit}}")
     if resolved.returncode:
         return UpdateResult(before, before, False, True, False, difference, f"unknown ref: {target}")
