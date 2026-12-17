@@ -73,6 +73,26 @@ class LayersTest(unittest.TestCase):
             (root / "app" / "__main__.py").write_text("import argparse\n", encoding="utf-8")
             self.assertTrue(entry_is_bootstrap(root))
 
+    def test_entry_checks_the_function_and_exit_guard(self) -> None:
+        source = (ROOT / "app/__main__.py").read_text(encoding="utf-8")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "app").mkdir()
+            path = root / "app/__main__.py"
+            path.write_text("# comment\n" + source, encoding="utf-8")
+            self.assertEqual(entry_is_bootstrap(root), [])
+            for before, after in [
+                ("return main()", "tax = 20 * 0.25\n    return main()"),
+                ("raise SystemExit", 'mode = int("2")\n    raise SystemExit'),
+                ("def entry", "@main()\ndef entry"),
+                ("entry())", "entry() + 1)"),
+                ("import main", "import main, other"),
+                ('if __name__ == "__main__":', "if True:"),
+            ]:
+                with self.subTest(after=after):
+                    path.write_text(source.replace(before, after), encoding="utf-8")
+                    self.assertTrue(entry_is_bootstrap(root))
+
     def test_business_imports_are_checked_between_features(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

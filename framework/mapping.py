@@ -112,10 +112,11 @@ CLAIMS: dict[str, dict] = {
     ),
     "CKSPEC-ARCH-006": claim(
         "script",
-        "framework/checks/layers.py::entry_is_bootstrap allows app/__main__.py to import app.commands.dispatch and to define entry.",
-        "The entry is small by inspection of its syntax tree. The checker does not measure what the called command does.",
+        "framework/checks/layers.py::entry_is_bootstrap checks the dispatch import, entry function and guarded exit against the scaffold syntax tree.",
+        "The command implementation still needs review.",
         ["framework/checks/layers.py::entry_is_bootstrap"],
-        ["tests/test_layers.py::LayersTest.test_entry_import_is_rejected"],
+        ["tests/test_layers.py::LayersTest.test_entry_import_is_rejected",
+         "tests/test_layers.py::LayersTest.test_entry_checks_the_function_and_exit_guard"],
     ),
     "CKSPEC-ARCH-007": claim(
         "linter",
