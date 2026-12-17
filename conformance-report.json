@@ -497,7 +497,7 @@
         "framework/checks/mocks.py::find_mock_violations"
       ],
       "enforcement_level": "script",
-      "evidence": "framework/checks/gate.py runs pytest. framework/checks/mocks.py::find_mock_violations rejects unittest.mock and pytest_mock under tests/. The tests use real functions and temporary directories.",
+      "evidence": "framework/checks/gate.py runs pytest. framework/checks/mocks.py::find_mock_violations rejects absolute imports of unittest.mock, pytest_mock and their submodules under tests/, including aliases. The tests use real functions and temporary directories.",
       "status": "declared",
       "violation_evidence": null,
       "violation_tests": [
