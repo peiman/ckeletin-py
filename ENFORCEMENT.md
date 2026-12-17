@@ -19,7 +19,7 @@ A rung below compile-time is recorded here. The requirement itself is unchanged.
 | CKSPEC-ARCH-003 | declared | linter | The entry imports the command layer, and that layer imports argparse. A forbidden-import contract on the entry would treat that intended chain as a violation, so the entry is checked as source text. |
 | CKSPEC-ARCH-004 | declared | script | The script resolves static imports, including relative names. Dynamic imports still need review. |
 | CKSPEC-ARCH-005 | declared | linter | The guarantee is the linter, not the compiler. |
-| CKSPEC-ARCH-006 | declared | script | The entry is small by inspection of its syntax tree. The checker does not measure what the called command does. |
+| CKSPEC-ARCH-006 | declared | script | The command implementation still needs review. |
 | CKSPEC-ARCH-007 | declared | linter | .importlinter forbids app.public imports of the entry point, commands and logic. |
 | CKSPEC-CL-001 | declared | script | The checker requires the file. It does not judge the importance of each entry. |
 | CKSPEC-CL-002 | declared | script | The words are checked. Faithfulness to the Keep a Changelog categories is editorial. |
