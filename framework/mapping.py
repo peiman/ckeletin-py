@@ -76,10 +76,11 @@ CLAIMS: dict[str, dict] = {
     ),
     "CKSPEC-ARCH-001": claim(
         "script",
-        "framework/checks/layers.py::layers_present requires the entry, the command layer, and framework/. app/logic and app/public may be absent because an empty layer is valid.",
-        "Python packages are directories. The checker sees the directories, not a build graph.",
-        ["framework/checks/layers.py::layers_present"],
-        ["tests/test_layers.py::LayersTest.test_missing_framework_is_rejected"],
+        "app/__main__.py starts app.commands. app.logic holds business code, framework supplies shared services, and app.public is optional. framework/checks/layers.py::layers_present checks the required paths.",
+        "The reference uses all four layers. The import check supports consumers without app.logic or app.public. Paths alone do not prove responsibilities.",
+        ["framework/checks/layers.py::layers_present", "framework/checks/layers.py::import_contracts"],
+        ["tests/test_layers.py::LayersTest.test_missing_framework_is_rejected",
+         "tests/test_layers.py::LayersTest.test_optional_layers_do_not_disable_other_contracts"],
     ),
     "CKSPEC-ARCH-002": claim(
         "linter",

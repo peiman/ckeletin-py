@@ -91,14 +91,16 @@
     },
     "CKSPEC-ARCH-001": {
       "checks": [
-        "framework/checks/layers.py::layers_present"
+        "framework/checks/layers.py::layers_present",
+        "framework/checks/layers.py::import_contracts"
       ],
       "enforcement_level": "script",
-      "evidence": "framework/checks/layers.py::layers_present requires the entry, the command layer, and framework/. app/logic and app/public may be absent because an empty layer is valid.",
+      "evidence": "app/__main__.py starts app.commands. app.logic holds business code, framework supplies shared services, and app.public is optional. framework/checks/layers.py::layers_present checks the required paths.",
       "status": "declared",
       "violation_evidence": null,
       "violation_tests": [
-        "tests/test_layers.py::LayersTest.test_missing_framework_is_rejected"
+        "tests/test_layers.py::LayersTest.test_missing_framework_is_rejected",
+        "tests/test_layers.py::LayersTest.test_optional_layers_do_not_disable_other_contracts"
       ]
     },
     "CKSPEC-ARCH-002": {
@@ -625,7 +627,7 @@
     },
     {
       "id": "CKSPEC-ARCH-001",
-      "reason": "Python packages are directories. The checker sees the directories, not a build graph."
+      "reason": "The reference uses all four layers. The import check supports consumers without app.logic or app.public. Paths alone do not prove responsibilities."
     },
     {
       "id": "CKSPEC-ARCH-002",
