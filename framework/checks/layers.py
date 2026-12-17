@@ -27,10 +27,21 @@ def _lint_bin() -> str | None:
 
 
 def root_python_files(root: Path) -> list[str]:
-    violations = []
-    for path in sorted(root.glob("*.py")):
-        violations.append(f"{path.name}: source file is outside a layer directory")
-    return violations
+    """Check loose modules and trees outside the scaffold's source roots."""
+    outside = [
+        path.name for path in root.iterdir()
+        if path.is_dir() and path.name not in _SKIP | {"app", "framework", "tests"}
+        and not (path / "pyvenv.cfg").is_file()
+    ]
+    misplaced = list(root.glob("*.py")) + python_files(root, *outside)
+    misplaced.extend(
+        path for path in (root / "app").glob("*.py")
+        if path.name not in {"__init__.py", "__main__.py"}
+    )
+    return [
+        f"{path.relative_to(root).as_posix()}: source file is outside a layer directory"
+        for path in sorted(misplaced)
+    ]
 
 
 def layers_present(root: Path) -> list[str]:

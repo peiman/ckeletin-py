@@ -20,7 +20,7 @@ A rung below compile-time is recorded here. The requirement itself is unchanged.
 | CKSPEC-ARCH-004 | declared | script | The script resolves static imports, including relative names. Dynamic imports still need review. |
 | CKSPEC-ARCH-005 | declared | linter | The guarantee is the linter, not the compiler. |
 | CKSPEC-ARCH-006 | declared | script | The entry is small by inspection of its syntax tree. The checker does not measure what the called command does. |
-| CKSPEC-ARCH-007 | declared | linter | Public-must-not-import-private is a linter contract. The planted fixture tests/fixtures/public_imports_private still uses its own app.private package. |
+| CKSPEC-ARCH-007 | declared | linter | .importlinter forbids app.public imports of the entry point, commands and logic. |
 | CKSPEC-CL-001 | declared | script | The checker requires the file. It does not judge the importance of each entry. |
 | CKSPEC-CL-002 | declared | script | The words are checked. Faithfulness to the Keep a Changelog categories is editorial. |
 | CKSPEC-CL-003 | declared | script | Unreleased has no date. Every release heading needs a valid date in descending order. |
