@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -154,12 +155,44 @@ class LayersTest(unittest.TestCase):
     def test_framework_importing_logic_is_broken(self) -> None:
         self._plant("framework/bad.py", "import app.logic.greeting\n")
 
+    def test_optional_layers_do_not_disable_other_contracts(self) -> None:
+        for missing in (("public",), ("logic",), ("logic", "public")):
+            with self.subTest(missing=missing), tempfile.TemporaryDirectory() as tmp:
+                project = Path(tmp) / "project"
+                copy_project(project)
+                config = project / ".importlinter"
+                original = config.read_bytes()
+                for name in missing:
+                    shutil.rmtree(project / "app" / name, ignore_errors=True)
+                if "logic" in missing:
+                    hello = project / "app/commands/hello.py"
+                    code = hello.read_text(encoding="utf-8")
+                    code = code.replace("from app.logic.greeting import greet", "")
+                    code = code.replace("greet(settings.value(KEY_APP_MESSAGE))", "settings.value(KEY_APP_MESSAGE)")
+                    hello.write_text(code, encoding="utf-8")
+                self.assertEqual(import_contracts(project), [])
+                (project / "framework/bad.py").write_text("import app.commands\n", encoding="utf-8")
+                self.assertIn("BROKEN", import_contracts(project)[0])
+                self.assertEqual(config.read_bytes(), original)
+                for name in missing:
+                    self.assertFalse((project / "app" / name).exists())
+
+    def test_missing_layer_still_referenced_is_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            project = Path(tmp) / "project"
+            copy_project(project)
+            shutil.rmtree(project / "app/public", ignore_errors=True)
+            file = project / "app/commands/bad.py"
+            file.write_text("from .. import public as api\n", encoding="utf-8")
+            self.assertIn("app/commands/bad.py:1: imports absent layer app.public",
+                          import_contracts(project))
+
     def test_nested_checkout_is_not_scanned(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             dest = Path(tmp) / "proj"
             copy_project(dest)
             nested = dest / "app" / "logic" / "vendor"
-            nested.mkdir()
+            nested.mkdir(parents=True)
             (nested / ".git").mkdir()
             (nested / "bad.py").write_text("import argparse\n", encoding="utf-8")
             self.assertEqual(import_contracts(dest), [])
@@ -168,6 +201,12 @@ class LayersTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             dest = Path(tmp) / "proj"
             copy_project(dest)
+            # Exercise the same contracts even in a project without example packages.
+            for name in ("public", "logic"):
+                package = dest / "app" / name
+                package.mkdir(exist_ok=True)
+                (package / "__init__.py").touch()
+            (dest / "app/logic/greeting.py").touch()
             path = dest / relative
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(text, encoding="utf-8")

@@ -11,6 +11,7 @@ import unittest
 from pathlib import Path
 
 from framework.checks.config_keys import find_raw_config_gets
+from framework.checks.layers import import_contracts
 from framework.checks.thin_commands import LIMIT, find_fat_commands, span
 from framework.config import KEY_APP_MESSAGE, get
 
@@ -31,9 +32,7 @@ def run(cmd: list[str], cwd: Path) -> subprocess.CompletedProcess[str]:
 
 class PublicImportTest(unittest.TestCase):
     def test_good_tree_is_kept(self) -> None:
-        proc = run([str(LINT)], ROOT)
-        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
-        self.assertIn("KEPT", proc.stdout)
+        self.assertEqual(import_contracts(ROOT), [])
 
     def test_planted_absolute_import_is_broken(self) -> None:
         fixture = FIXTURES / "public_imports_private"
