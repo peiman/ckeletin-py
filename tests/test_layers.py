@@ -106,6 +106,25 @@ class LayersTest(unittest.TestCase):
                 "app/logic/__init__.py:1: forbidden business import app.logic.customers",
             ])
 
+    def test_misplaced_modules(self) -> None:
+        from framework.checks.layers import root_python_files
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name in ("app/extra.py", "tests_extra/sub/module.py", "app/__init__.py",
+                         "app/__main__.py", "tests/test_valid.py", "app/public/api.py",
+                         ".venv/lib/site.py", "nested/.git", "nested/foreign.py"):
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.touch()
+            self.assertEqual(root_python_files(root), [
+                "app/extra.py: source file is outside a layer directory",
+                "tests_extra/sub/module.py: source file is outside a layer directory",
+            ])
+
+    def test_public_cannot_import_commands(self) -> None:
+        self._plant("app/public/bad.py", "from .. import commands\n")
+
     def test_logic_importing_the_command_layer_is_broken(self) -> None:
         self._plant("app/logic/bad.py", "from app.commands.hello import run\n")
 

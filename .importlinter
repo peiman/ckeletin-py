@@ -11,6 +11,8 @@ source_modules =
     app.public
 forbidden_modules =
     app.logic
+    app.commands
+    app.__main__
 
 [importlinter:contract:logic-does-not-import-command]
 name = Business logic does not import the command layer
