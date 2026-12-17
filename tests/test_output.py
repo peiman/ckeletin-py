@@ -16,6 +16,31 @@ from tests.support import ROOT, run
 
 
 class OutputTest(unittest.TestCase):
+    def test_falsey_opener_is_used(self) -> None:
+        class Denied:
+            called = False
+
+            def __bool__(self):
+                return False
+
+            def __call__(self, mode, *, encoding):
+                self.called = True
+                raise OSError("denied by opener")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            out, err = StringIO(), StringIO()
+            opener = Denied()
+            code = render(
+                command="hello", data={}, text="hello", settings=load(root),
+                out=out, err=err, opener=opener,
+            )
+            self.assertTrue(opener.called)
+            self.assertEqual(code, 1)
+            self.assertIn("denied by opener", err.getvalue())
+            self.assertEqual(out.getvalue(), "")
+            self.assertFalse((root / "logs" / "app.log").exists())
+
     def test_text_success_splits_the_streams(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
