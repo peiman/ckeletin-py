@@ -97,10 +97,11 @@ CLAIMS: dict[str, dict] = {
     ),
     "CKSPEC-ARCH-004": claim(
         "script",
-        "framework/checks/layers.py::stray_packages allows only app.logic as business logic, so there is no sibling package to import. Intra-package imports have no build-graph edge.",
-        "Python does not give one distribution a crate boundary inside app.logic. The recorded check is one package. A second package fails the script.",
-        ["framework/checks/layers.py::stray_packages"],
-        ["tests/test_layers.py::LayersTest.test_second_package_is_rejected"],
+        "framework/checks/layers.py rejects stray packages and checks business imports. Each feature under app.logic may import its own submodules, framework and the standard library.",
+        "The script resolves static imports, including relative names. Dynamic imports still need review.",
+        ["framework/checks/layers.py::stray_packages", "framework/checks/layers.py::business_imports"],
+        ["tests/test_layers.py::LayersTest.test_second_package_is_rejected",
+         "tests/test_layers.py::LayersTest.test_business_imports_are_checked_between_features"],
     ),
     "CKSPEC-ARCH-005": claim(
         "linter",

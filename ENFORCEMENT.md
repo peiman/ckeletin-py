@@ -17,7 +17,7 @@ A rung below compile-time is recorded here. The requirement itself is unchanged.
 | CKSPEC-ARCH-001 | declared | script | Python packages are directories. The checker sees the directories, not a build graph. |
 | CKSPEC-ARCH-002 | declared | linter | Import Linter is a linter. Python has no compile-time visibility between these packages. |
 | CKSPEC-ARCH-003 | declared | linter | The entry imports the command layer, and that layer imports argparse. A forbidden-import contract on the entry would treat that intended chain as a violation, so the entry is checked as source text. |
-| CKSPEC-ARCH-004 | declared | script | Python does not give one distribution a crate boundary inside app.logic. The recorded check is one package. A second package fails the script. |
+| CKSPEC-ARCH-004 | declared | script | The script resolves static imports, including relative names. Dynamic imports still need review. |
 | CKSPEC-ARCH-005 | declared | linter | The guarantee is the linter, not the compiler. |
 | CKSPEC-ARCH-006 | declared | script | The entry is small by inspection of its syntax tree. The checker does not measure what the called command does. |
 | CKSPEC-ARCH-007 | declared | linter | Public-must-not-import-private is a linter contract. The planted fixture tests/fixtures/public_imports_private still uses its own app.private package. |

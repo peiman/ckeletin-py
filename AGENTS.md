@@ -8,7 +8,7 @@ This repository is the Python implementation of the ckeletin spec. It is the fra
 
 - `app/__main__.py` is the entry. It only calls the command layer.
 - `app/commands/` is the command layer. argparse is imported only there.
-- `app/logic/` is the business logic. It returns data and does not print.
+- `app/logic/` is the business logic. It returns data and does not print. Each top-level module or subpackage is one feature. Keep imports within that feature, the standard library and allowed framework services. Put shared logic in the infrastructure layer.
 - `app/public/` is the public surface.
 - `framework/` is infrastructure. An update replaces this tree and leaves `app/` byte for byte.
 - `tests/` holds the checks.
