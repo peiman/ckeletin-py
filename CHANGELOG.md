@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The layer check now inspects the body of `entry()` and the exit guard in `app/__main__.py`. Keep custom startup work in the command layer.
+
 - Reject misplaced Python modules and prevent public packages from importing commands or the entry point. Existing consumers can add `app.commands` and `app.__main__` to the public contract in their own `.importlinter`.
 
 - The layer check now catches static imports between features under `app.logic` and direct third-party dependencies. Group a feature’s own modules in a subpackage.

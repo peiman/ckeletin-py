@@ -104,23 +104,34 @@ def business_imports(root: Path) -> list[str]:
     return violations
 
 
+_BOOTSTRAP = ast.parse("""
+from app.commands.dispatch import main
+
+def entry() -> int:
+    return main()
+
+if __name__ == "__main__":
+    raise SystemExit(entry())
+""")
+
+
 def entry_is_bootstrap(root: Path) -> list[str]:
+    """Compare the entire scaffold entry, including function and guard bodies."""
     path = root / "app" / "__main__.py"
     if not path.is_file():
         return ["app/__main__.py: entry is missing"]
     tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+    if ast.get_docstring(tree) is not None:
+        tree.body.pop(0)
     for node in tree.body:
-        if isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant):
-            continue
-        if isinstance(node, ast.ImportFrom):
-            if node.module != "app.commands.dispatch":
-                return [f"app/__main__.py:{node.lineno}: entry imports {node.module}"]
-            continue
-        if isinstance(node, ast.FunctionDef) and node.name == "entry":
-            continue
-        if isinstance(node, ast.If):
-            continue
-        return [f"app/__main__.py:{getattr(node, 'lineno', 1)}: entry is not bootstrap"]
+        if isinstance(node, ast.FunctionDef):
+            if ast.get_docstring(node) is not None:
+                node.body.pop(0)
+            if node.returns is None:
+                node.returns = ast.Name(id="int", ctx=ast.Load())
+    if ast.dump(tree) != ast.dump(_BOOTSTRAP):
+        return ["app/__main__.py: ARCH-006 expects entry() to return dispatch.main() "
+                "and the __main__ guard to raise SystemExit(entry())"]
     return []
 
 
