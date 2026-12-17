@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+from importlib.util import resolve_name
 import shutil
 import subprocess
 import sys
@@ -55,6 +56,40 @@ def stray_packages(root: Path) -> list[str]:
             continue
         if path.name not in ALLOWED_APP_PACKAGES:
             violations.append(f"app/{path.name}: package is outside the designated layers")
+    return violations
+
+
+def _imports(node: ast.Import | ast.ImportFrom, package: str) -> list[str]:
+    if isinstance(node, ast.Import):
+        return [alias.name for alias in node.names]
+    target = "." * node.level + (node.module or "")
+    try:
+        module = resolve_name(target, package)
+    except ImportError:
+        return [target]  # Invalid relative import beyond the package root.
+    if module in {"app", "app.logic"}:
+        return [f"{module}.{alias.name}" for alias in node.names]
+    return [module]
+
+
+def business_imports(root: Path) -> list[str]:
+    """Each immediate child of app.logic owns one feature, including its submodules."""
+    violations = []
+    for path in python_files(root, "app/logic"):
+        relative = path.relative_to(root)
+        package = ".".join(relative.parent.parts)
+        feature = relative.with_suffix("").parts[2]
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        for node in ast.walk(tree):
+            if not isinstance(node, (ast.Import, ast.ImportFrom)):
+                continue
+            for name in _imports(node, package):
+                top = name.partition(".")[0]
+                if top in sys.stdlib_module_names or top == "framework":
+                    continue
+                if feature != "__init__" and name.split(".")[:3] == ["app", "logic", feature]:
+                    continue
+                violations.append(f"{relative.as_posix()}:{node.lineno}: forbidden business import {name}")
     return violations
 
 
@@ -173,6 +208,7 @@ def find_layer_violations(root: Path) -> list[str]:
         layers_present(root)
         + root_python_files(root)
         + stray_packages(root)
+        + business_imports(root)
         + entry_is_bootstrap(root)
         + direct_writes(root)
         + import_contracts(root)

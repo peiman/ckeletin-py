@@ -7,6 +7,7 @@ import unittest
 from pathlib import Path
 
 from framework.checks.layers import (
+    business_imports,
     entry_is_bootstrap,
     import_contracts,
     layers_present,
@@ -71,6 +72,39 @@ class LayersTest(unittest.TestCase):
             (root / "app").mkdir()
             (root / "app" / "__main__.py").write_text("import argparse\n", encoding="utf-8")
             self.assertTrue(entry_is_bootstrap(root))
+
+    def test_business_imports_are_checked_between_features(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            feature = root / "app/logic/invoices"
+            feature.mkdir(parents=True)
+            file = feature / "validate.py"
+            file.write_text(
+                "from .rules import check\n"
+                "import decimal, pathlib\n"
+                "from framework import config\n"
+                "from .. import customers as other\n"
+                "from app.logic.greeting import greet\n"
+                "import decimal, requests as client\n"
+                "from app import public\n",
+                encoding="utf-8",
+            )
+            self.assertEqual(business_imports(root), [
+                "app/logic/invoices/validate.py:4: forbidden business import app.logic.customers",
+                "app/logic/invoices/validate.py:5: forbidden business import app.logic.greeting",
+                "app/logic/invoices/validate.py:6: forbidden business import requests",
+                "app/logic/invoices/validate.py:7: forbidden business import app.public",
+            ])
+
+    def test_business_import_from_package_init(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            base = root / "app/logic"
+            base.mkdir(parents=True)
+            (base / "__init__.py").write_text("from .customers import validate\n", encoding="utf-8")
+            self.assertEqual(business_imports(root), [
+                "app/logic/__init__.py:1: forbidden business import app.logic.customers",
+            ])
 
     def test_logic_importing_the_command_layer_is_broken(self) -> None:
         self._plant("app/logic/bad.py", "from app.commands.hello import run\n")
