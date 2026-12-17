@@ -119,10 +119,13 @@ CLAIMS: dict[str, dict] = {
     ),
     "CKSPEC-ARCH-007": claim(
         "linter",
-        ".importlinter forbids app.public to import app.logic. framework/checks/layers.py::root_python_files rejects a source file at the repository root. framework/checks/layers.py::stray_packages rejects an undesignated package.",
-        "Public-must-not-import-private is a linter contract. The planted fixture tests/fixtures/public_imports_private still uses its own app.private package.",
-        ["framework/checks/layers.py::import_contracts"],
-        ["tests/test_probe.py::PublicImportTest.test_planted_absolute_import_is_broken"],
+        "framework/checks/layers.py::root_python_files checks loose modules and source trees outside app, framework and tests. framework/checks/layers.py::stray_packages checks the app package names.",
+        ".importlinter forbids app.public imports of the entry point, commands and logic.",
+        ["framework/checks/layers.py::root_python_files", "framework/checks/layers.py::stray_packages",
+         "framework/checks/layers.py::import_contracts"],
+        ["tests/test_layers.py::LayersTest.test_misplaced_modules",
+         "tests/test_layers.py::LayersTest.test_public_cannot_import_commands",
+         "tests/test_probe.py::PublicImportTest.test_planted_absolute_import_is_broken"],
     ),
     "CKSPEC-CL-001": claim(
         "script",

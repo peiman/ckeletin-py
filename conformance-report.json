@@ -166,13 +166,17 @@
     },
     "CKSPEC-ARCH-007": {
       "checks": [
+        "framework/checks/layers.py::root_python_files",
+        "framework/checks/layers.py::stray_packages",
         "framework/checks/layers.py::import_contracts"
       ],
       "enforcement_level": "linter",
-      "evidence": ".importlinter forbids app.public to import app.logic. framework/checks/layers.py::root_python_files rejects a source file at the repository root. framework/checks/layers.py::stray_packages rejects an undesignated package.",
+      "evidence": "framework/checks/layers.py::root_python_files checks loose modules and source trees outside app, framework and tests. framework/checks/layers.py::stray_packages checks the app package names.",
       "status": "declared",
       "violation_evidence": null,
       "violation_tests": [
+        "tests/test_layers.py::LayersTest.test_misplaced_modules",
+        "tests/test_layers.py::LayersTest.test_public_cannot_import_commands",
         "tests/test_probe.py::PublicImportTest.test_planted_absolute_import_is_broken"
       ]
     },
@@ -644,7 +648,7 @@
     },
     {
       "id": "CKSPEC-ARCH-007",
-      "reason": "Public-must-not-import-private is a linter contract. The planted fixture tests/fixtures/public_imports_private still uses its own app.private package."
+      "reason": ".importlinter forbids app.public imports of the entry point, commands and logic."
     },
     {
       "id": "CKSPEC-CL-001",
