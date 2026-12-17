@@ -14,7 +14,6 @@ from app.__main__ import entry
 from app.commands.catalog import _flag
 from app.commands.dispatch import main
 from app.commands.surface import Flag
-from app.public.api import surface
 from framework.conform import main as conform_main
 from framework.notice import Notice, look_for_update, upstream_version
 from framework.release import main as release_main
@@ -67,8 +66,13 @@ class InProcessCliTest(unittest.TestCase):
         finally:
             sys.argv = old
 
-    def test_public_surface_and_short_flag(self) -> None:
+    @unittest.skipUnless((ROOT / "app/public/api.py").is_file(), "No example public API")
+    def test_example_public_surface(self) -> None:
+        from app.public.api import surface
+
         self.assertEqual(surface(), "ckeletin-py")
+
+    def test_short_flag(self) -> None:
         payload = _flag(Flag("--output", False, True, short="-o", description="text or json"))
         self.assertEqual(payload["short"], "-o")
 

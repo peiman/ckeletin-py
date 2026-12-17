@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+from configparser import ConfigParser
 from importlib.util import resolve_name
 import shutil
 import subprocess
@@ -200,16 +201,68 @@ def _copy_without_nested(root: Path) -> Path:
     return dest
 
 
+def _absent_layers(root: Path) -> set[str]:
+    return {
+        f"app.{name}" for name in ("logic", "public")
+        if not any((root / "app" / name).rglob("*.py"))
+        and not (root / "app" / f"{name}.py").is_file()
+    }
+
+
+def _missing_imports(root: Path, absent: set[str]) -> list[str]:
+    errors = []
+    for path in python_files(root, "app", "framework"):
+        relative = path.relative_to(root)
+        package = ".".join(relative.parent.parts)
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        for node in ast.walk(tree):
+            if isinstance(node, (ast.Import, ast.ImportFrom)):
+                for name in _imports(node, package):
+                    layer = ".".join(name.split(".")[:2])
+                    if layer in absent:
+                        errors.append(f"{relative.as_posix()}:{node.lineno}: imports absent layer {layer}")
+    return errors
+
+
+def _project_contracts(copy: Path, absent: set[str]) -> None:
+    """Remove absent optional endpoints only in the disposable lint tree."""
+    path = copy / ".importlinter"
+    if not absent or not path.is_file():
+        return
+    config = ConfigParser(interpolation=None)
+    config.read(path, encoding="utf-8")
+    for section in config.sections():
+        contract = config[section]
+        if not section.startswith("importlinter:contract:") or contract.get("type") != "forbidden":
+            continue
+        for key in ("source_modules", "forbidden_modules"):
+            modules = contract.get(key, "").split()
+            if absent.isdisjoint(modules):
+                continue
+            remaining = [name for name in modules if name not in absent]
+            if not remaining:
+                config.remove_section(section)
+                break
+            contract[key] = "\n".join(remaining)
+    with path.open("w", encoding="utf-8") as stream:
+        config.write(stream)
+
+
 def import_contracts(root: Path) -> list[str]:
     binary = _lint_bin()
     if binary is None:
         return ["lint-imports is not installed"]
     target = root
     cleanup: Path | None = None
-    if _has_nested_repo(root):
+    if _has_nested_repo(root) or _absent_layers(root):
         target = _copy_without_nested(root)
         cleanup = target
     try:
+        if cleanup is not None:
+            absent = _absent_layers(target)
+            if absent and (errors := _missing_imports(target, absent)):
+                return errors
+            _project_contracts(target, absent)
         result = subprocess.run(
             [binary],
             cwd=target,
