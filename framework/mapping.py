@@ -222,7 +222,7 @@ CLAIMS: dict[str, dict] = {
     ),
     "CKSPEC-ENF-007": claim(
         "script",
-        "framework/conform.py::feedback_for adds a signal from the mapping gap whenever the rung is below compile-time, and when no check is named.",
+        "framework/conform.py::feedback_for flags missing checks, prompts review below structural or compile-time enforcement and flags absent violation tests above honor-system.",
         "The signal is automatic. Acting on it, by changing the spec or the tool, is still a separate decision.",
         ["framework/conform.py::feedback_for"],
         ["tests/test_conform.py::ConformTest.test_feedback_is_generated"],

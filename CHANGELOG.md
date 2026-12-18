@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Conformance reports flag missing checks and missing violation tests for enforcement claims. They prompt review of whether stronger enforcement is feasible and treat structural and compile-time enforcement as equally strong.
+
 - Keep nested repositories, linked worktrees and independent Python projects out of layer checks, test discovery and coverage. Tool-only configuration still belongs to the project.
 
 - Ignore build metadata when comparing framework versions. Skip the update notice when CI uses a numeric flag such as `CI=1`.

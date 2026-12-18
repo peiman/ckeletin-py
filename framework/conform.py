@@ -53,18 +53,25 @@ def _anchors(text: str) -> list[tuple[str, str | None]]:
     return [(match.group(1), match.group(2)) for match in ANCHOR.finditer(text or "")]
 
 
-def feedback_for(claims: dict[str, dict]) -> list[dict[str, str]]:
+def feedback_for(claims: dict[str, dict]) -> list[dict[str, str | list[str]]]:
     """Signals the generator adds. They are not typed into the report by hand."""
     rows = []
     for req_id in sorted(claims):
         claim = claims[req_id]
-        reasons = []
-        if claim.get("enforcement_level") != "compile-time" and claim.get("gap"):
-            reasons.append(str(claim["gap"]))
-        if not claim.get("checks"):
-            reasons.append("no automated check is named")
+        level = claim["enforcement_level"]
+        reasons = {}
+        if not any(item.strip() for item in claim.get("checks") or []):
+            reasons["missing-check"] = "no automated check is named"
+        # ENF-002 leaves feasibility to review. Structural is equally strong.
+        if level not in ("compile-time", "structural"):
+            review = f"review whether stronger enforcement than {level} is feasible"
+            if claim.get("gap"):
+                review += f". {claim['gap']}"
+            reasons["review-enforcement"] = review
+        if level != "honor-system" and not any(item.strip() for item in claim.get("violation_tests") or []):
+            reasons["missing-violation-test"] = "no violation test is named"
         if reasons:
-            rows.append({"id": req_id, "reason": " ".join(reasons)})
+            rows.append({"id": req_id, "signals": list(reasons), "reason": "; ".join(reasons.values())})
     return rows
 
 
