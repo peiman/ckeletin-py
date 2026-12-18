@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Keep nested repositories, linked worktrees and independent Python projects out of layer checks, test discovery and coverage. Tool-only configuration still belongs to the project.
+
 - Ignore build metadata when comparing framework versions. Skip the update notice when CI uses a numeric flag such as `CI=1`.
 
 - Read the current upstream default branch for update checks. JSON errors now include a nullable `details` field. A stopped update reports its versions and whether it kept or discarded changes.
