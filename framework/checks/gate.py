@@ -43,6 +43,11 @@ def coverage_failures(root: Path) -> list[str]:
         with tempfile.TemporaryDirectory(prefix="ckeletin-coverage-") as tmp:
             project = Path(tmp) / "project"
             shutil.copytree(root, project, ignore=ignore_nested)
+            # Existing consumer probes run .venv/bin/lint-imports directly.
+            # Only expose the active POSIX environment, never a foreign one.
+            venv = root / ".venv"
+            if os.name == "posix" and venv.is_dir() and venv.samefile(sys.prefix):
+                (project / ".venv").symlink_to(sys.prefix, target_is_directory=True)
             return _run_coverage(project)
     return _run_coverage(root)
 

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import os
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -37,6 +39,20 @@ class WalkTest(unittest.TestCase):
             self.assertEqual(coverage_failures(root), [])
             test.write_text("import app\ndef test_owned(): assert app.answer == 0\n")
             self.assertIn("test_owned", " ".join(coverage_failures(root)))
+
+    @unittest.skipIf(os.name == "nt", "POSIX virtualenv layout")
+    def test_project_relative_tools_survive_filtered_coverage(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / ".venv").symlink_to(sys.prefix, target_is_directory=True)
+            (root / "nested/.git").mkdir(parents=True)
+            (root / ".coveragerc").write_text("[run]\nsource = sample\n")
+            (root / "sample.py").write_text("value = 1\n")
+            (root / "test_tool.py").write_text(
+                "import sample, sys\nfrom pathlib import Path\n"
+                "def test_tool(): assert Path('.venv').samefile(sys.prefix)\n"
+            )
+            self.assertEqual(coverage_failures(root), [])
 
     def test_only_project_sources_are_walked(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
