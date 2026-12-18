@@ -134,10 +134,8 @@ class NoticeTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             dest = Path(tmp) / "proj"
             copy_project(dest)
-            (dest / "ckeletin-project.toml").write_text(
-                'role = "derived"\nname = "demo"\n\n[defaults]\n',
-                encoding="utf-8",
-            )
+            # Keep the comparison independent of the installed framework version.
+            _derived(dest, "0.1.0")
             upstream = Path(tmp) / "up"
             (upstream / "framework").mkdir(parents=True)
             (upstream / "framework" / "VERSION").write_text("0.2.0\n", encoding="utf-8")
