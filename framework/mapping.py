@@ -237,9 +237,11 @@ CLAIMS: dict[str, dict] = {
     "CKSPEC-ENF-009": claim(
         "script",
         "framework/release.py::release_gate names its subject. A derived project is told that nothing was verified. The reference is refused when framework/conform.py::run_conform reports drift.",
-        "CI checks the reference release verdict. Publishing the source release is a separate step.",
+        "The source release workflow compares the current manifest and requires the reference subject. Publishing requires an explicit dispatch on a version tag.",
         ["framework/release.py::release_gate"],
-        ["tests/test_scaffold.py::ScaffoldTest.test_derived_release_does_not_fail"],
+        ["tests/test_scaffold.py::ScaffoldTest.test_derived_release_does_not_fail",
+         "tests/test_conform.py::ConformTest.test_reference_release_rejects_a_noop",
+         "tests/test_conform.py::ConformTest.test_release_refuses_drift"],
     ),
     "CKSPEC-ENF-010": claim(
         "script",

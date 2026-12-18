@@ -372,7 +372,9 @@
       "status": "declared",
       "violation_evidence": null,
       "violation_tests": [
-        "tests/test_scaffold.py::ScaffoldTest.test_derived_release_does_not_fail"
+        "tests/test_scaffold.py::ScaffoldTest.test_derived_release_does_not_fail",
+        "tests/test_conform.py::ConformTest.test_reference_release_rejects_a_noop",
+        "tests/test_conform.py::ConformTest.test_release_refuses_drift"
       ]
     },
     "CKSPEC-ENF-010": {
@@ -807,7 +809,7 @@
       "signals": [
         "review-enforcement"
       ],
-      "reason": "review whether stronger enforcement than script is feasible. CI checks the reference release verdict. Publishing the source release is a separate step."
+      "reason": "review whether stronger enforcement than script is feasible. The source release workflow compares the current manifest and requires the reference subject. Publishing requires an explicit dispatch on a version tag."
     },
     {
       "id": "CKSPEC-ENF-010",
