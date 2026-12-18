@@ -110,6 +110,11 @@ The catalog names the project `demo`. Initialize version control in the project 
 
 Point `--upstream` at a local source checkout that contains the recorded revision. Preview with `python -m app update --upstream PATH --check` and apply with `python -m app update --upstream PATH`. Review and commit the updated framework and import record together. Repeating that revision leaves both in place.
 
+When a newer framework version is available, `python -m app check` prints
+the version and update command on stderr in text mode. Build metadata
+does not affect the comparison. The check skips the notice when `CI` or
+`GITHUB_ACTIONS` is `true` or `1`. Set `CKELETIN_NO_UPDATE_NOTICE=1` to opt out.
+
 In JSON mode, `check` reports the comparison with the default branch of
 `origin` in `data.framework_update`. A failed check puts the notice in
 `error.details.framework_update`. A successful `update` reports `before`,

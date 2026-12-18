@@ -36,6 +36,10 @@ class NoticeTest(unittest.TestCase):
         self.assertEqual(notice.reason, "disabled")
         self.assertFalse(notice.shown)
 
+    def test_numeric_ci_skips_before_contacting_the_remote(self) -> None:
+        with temporary_env(CI="1"):
+            self.assertEqual(look_for_update(ROOT).reason, "ci")
+
     def test_ci_skips(self) -> None:
         with temporary_env(CKELETIN_NO_UPDATE_NOTICE=None, CI="true"):
             self.assertEqual(look_for_update(ROOT).reason, "ci")
@@ -92,6 +96,12 @@ class NoticeTest(unittest.TestCase):
         self.assertEqual(notice.reason, "current")
         self.assertFalse(notice.shown)
 
+    def test_build_metadata_does_not_change_version_precedence(self) -> None:
+        self.assertTrue(is_newer("1.10.0+build.5", "1.9.9"))
+        self.assertFalse(is_newer("1.2.3+build.2", "1.2.3+build.1"))
+        self.assertTrue(is_newer("1.2.3+release", "1.2.3-rc.1+build.1"))
+        self.assertFalse(is_newer("1.2.3+build-test", "1.2.3"))
+
     def test_two_prereleases_are_not_an_update(self) -> None:
         self.assertFalse(is_newer("1.2.3-rc.2", "1.2.3-rc.1"))
         self.assertFalse(is_newer("1.2.3", "1.2.3"))
@@ -124,10 +134,8 @@ class NoticeTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             dest = Path(tmp) / "proj"
             copy_project(dest)
-            (dest / "ckeletin-project.toml").write_text(
-                'role = "derived"\nname = "demo"\n\n[defaults]\n',
-                encoding="utf-8",
-            )
+            # Keep the comparison independent of the installed framework version.
+            _derived(dest, "0.1.0")
             upstream = Path(tmp) / "up"
             (upstream / "framework").mkdir(parents=True)
             (upstream / "framework" / "VERSION").write_text("0.2.0\n", encoding="utf-8")
