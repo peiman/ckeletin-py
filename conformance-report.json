@@ -344,7 +344,7 @@
         "framework/conform.py::feedback_for"
       ],
       "enforcement_level": "script",
-      "evidence": "framework/conform.py::feedback_for adds a signal from the mapping gap whenever the rung is below compile-time, and when no check is named.",
+      "evidence": "framework/conform.py::feedback_for flags missing checks, prompts review below structural or compile-time enforcement and flags absent violation tests above honor-system.",
       "status": "declared",
       "violation_evidence": null,
       "violation_tests": [
@@ -601,195 +601,341 @@
   "feedback": [
     {
       "id": "CKSPEC-AGENT-001",
-      "reason": "The checker can require the file and its section labels. It cannot judge whether the prose is true."
+      "signals": [
+        "review-enforcement"
+      ],
+      "reason": "review whether stronger enforcement than script is feasible. The checker can require the file and its section labels. It cannot judge whether the prose is true."
     },
     {
       "id": "CKSPEC-AGENT-002",
-      "reason": "A provider instruction on the same line as CLAUDE.md is skipped with the cross-reference. That residual is reviewed, not hidden."
+      "signals": [
+        "review-enforcement"
+      ],
+      "reason": "review whether stronger enforcement than script is feasible. A provider instruction on the same line as CLAUDE.md is skipped with the cross-reference. That residual is reviewed, not hidden."
     },
     {
       "id": "CKSPEC-AGENT-003",
-      "reason": "The checker sees the reference. It does not score whether a provider file repeats a rule in different words."
+      "signals": [
+        "review-enforcement"
+      ],
+      "reason": "review whether stronger enforcement than script is feasible. The checker sees the reference. It does not score whether a provider file repeats a rule in different words."
     },
     {
       "id": "CKSPEC-AGENT-004",
-      "reason": "Section labels are checked. Completeness of every command description is editorial."
+      "signals": [
+        "review-enforcement"
+      ],
+      "reason": "review whether stronger enforcement than script is feasible. Section labels are checked. Completeness of every command description is editorial."
     },
     {
       "id": "CKSPEC-AGENT-005",
-      "reason": "The absence of a second interface is an analysis of the tree. A new transport would be a new module, which this check does not forbid by name."
+      "signals": [
+        "review-enforcement"
+      ],
+      "reason": "review whether stronger enforcement than script is feasible. The absence of a second interface is an analysis of the tree. A new transport would be a new module, which this check does not forbid by name."
     },
     {
       "id": "CKSPEC-AGENT-006",
-      "reason": "The catalog is a runtime registry. Registration completeness is a test, which is the strongest check this layout has."
+      "signals": [
+        "review-enforcement"
+      ],
+      "reason": "review whether stronger enforcement than test is feasible. The catalog is a runtime registry. Registration completeness is a test, which is the strongest check this layout has."
     },
     {
       "id": "CKSPEC-AGENT-007",
-      "reason": "Ownership is by path. A file added outside the classified set is dropped on init, which is safe and may surprise a new artifact until it is classified."
+      "signals": [
+        "review-enforcement"
+      ],
+      "reason": "review whether stronger enforcement than script is feasible. Ownership is by path. A file added outside the classified set is dropped on init, which is safe and may surprise a new artifact until it is classified."
     },
     {
       "id": "CKSPEC-ARCH-001",
-      "reason": "The reference uses all four layers. The import check supports consumers without app.logic or app.public. Paths alone do not prove responsibilities."
+      "signals": [
+        "review-enforcement"
+      ],
+      "reason": "review whether stronger enforcement than script is feasible. The reference uses all four layers. The import check supports consumers without app.logic or app.public. Paths alone do not prove responsibilities."
     },
     {
       "id": "CKSPEC-ARCH-002",
-      "reason": "Import Linter is a linter. Python has no compile-time visibility between these packages."
+      "signals": [
+        "review-enforcement"
+      ],
+      "reason": "review whether stronger enforcement than linter is feasible. Import Linter is a linter. Python has no compile-time visibility between these packages."
     },
     {
       "id": "CKSPEC-ARCH-003",
-      "reason": "The entry imports the command layer, and that layer imports argparse. A forbidden-import contract on the entry would treat that intended chain as a violation, so the entry is checked as source text."
+      "signals": [
+        "review-enforcement"
+      ],
+      "reason": "review whether stronger enforcement than linter is feasible. The entry imports the command layer, and that layer imports argparse. A forbidden-import contract on the entry would treat that intended chain as a violation, so the entry is checked as source text."
     },
     {
       "id": "CKSPEC-ARCH-004",
-      "reason": "The script resolves static imports, including relative names. Dynamic imports still need review."
+      "signals": [
+        "review-enforcement"
+      ],
+      "reason": "review whether stronger enforcement than script is feasible. The script resolves static imports, including relative names. Dynamic imports still need review."
     },
     {
       "id": "CKSPEC-ARCH-005",
-      "reason": "The guarantee is the linter, not the compiler."
+      "signals": [
+        "review-enforcement"
+      ],
+      "reason": "review whether stronger enforcement than linter is feasible. The guarantee is the linter, not the compiler."
     },
     {
       "id": "CKSPEC-ARCH-006",
-      "reason": "The command implementation still needs review."
+      "signals": [
+        "review-enforcement"
+      ],
+      "reason": "review whether stronger enforcement than script is feasible. The command implementation still needs review."
     },
     {
       "id": "CKSPEC-ARCH-007",
-      "reason": ".importlinter forbids app.public imports of the entry point, commands and logic."
+      "signals": [
+        "review-enforcement"
+      ],
+      "reason": "review whether stronger enforcement than linter is feasible. .importlinter forbids app.public imports of the entry point, commands and logic."
     },
     {
       "id": "CKSPEC-CL-001",
-      "reason": "The checker requires the file. It does not judge the importance of each entry."
+      "signals": [
+        "review-enforcement"
+      ],
+      "reason": "review whether stronger enforcement than script is feasible. The checker requires the file. It does not judge the importance of each entry."
     },
     {
       "id": "CKSPEC-CL-002",
-      "reason": "The words are checked. Faithfulness to the Keep a Changelog categories is editorial."
+      "signals": [
+        "review-enforcement"
+      ],
+      "reason": "review whether stronger enforcement than script is feasible. The words are checked. Faithfulness to the Keep a Changelog categories is editorial."
     },
     {
       "id": "CKSPEC-CL-003",
-      "reason": "Unreleased has no date. Every release heading needs a valid date in descending order."
+      "signals": [
+        "review-enforcement"
+      ],
+      "reason": "review whether stronger enforcement than script is feasible. Unreleased has no date. Every release heading needs a valid date in descending order."
     },
     {
       "id": "CKSPEC-CL-004",
-      "reason": "The statement is checked. The checker does not parse every version number against the SemVer grammar."
+      "signals": [
+        "review-enforcement"
+      ],
+      "reason": "review whether stronger enforcement than script is feasible. The statement is checked. The checker does not parse every version number against the SemVer grammar."
     },
     {
       "id": "CKSPEC-CL-005",
-      "reason": "Exactly one leading Unreleased heading is required."
+      "signals": [
+        "review-enforcement"
+      ],
+      "reason": "review whether stronger enforcement than script is feasible. Exactly one leading Unreleased heading is required."
     },
     {
       "id": "CKSPEC-CL-006",
-      "reason": "Rejecting raw commit logs cannot establish review. Review evidence must identify the exact text."
+      "signals": [
+        "review-enforcement"
+      ],
+      "reason": "review whether stronger enforcement than honor-system is feasible. Rejecting raw commit logs cannot establish review. Review evidence must identify the exact text."
     },
     {
       "id": "CKSPEC-CL-007",
-      "reason": "The check validates comparison endpoints without fetching the comparison page."
+      "signals": [
+        "review-enforcement"
+      ],
+      "reason": "review whether stronger enforcement than script is feasible. The check validates comparison endpoints without fetching the comparison page."
     },
     {
       "id": "CKSPEC-ENF-001",
-      "reason": "Whether a decision can be automated is a judgment. The audit table shows what the gate actually runs."
+      "signals": [
+        "review-enforcement"
+      ],
+      "reason": "review whether stronger enforcement than script is feasible. Whether a decision can be automated is a judgment. The audit table shows what the gate actually runs."
     },
     {
       "id": "CKSPEC-ENF-002",
-      "reason": "The ladder is data in the generator. Python does not make the top rung available for imports."
+      "signals": [
+        "review-enforcement"
+      ],
+      "reason": "review whether stronger enforcement than script is feasible. The ladder is data in the generator. Python does not make the top rung available for imports."
     },
     {
       "id": "CKSPEC-ENF-003",
-      "reason": "The gap is a sentence in the mapping. The generator requires it. It does not prove the sentence is the real limit."
+      "signals": [
+        "review-enforcement"
+      ],
+      "reason": "review whether stronger enforcement than script is feasible. The gap is a sentence in the mapping. The generator requires it. It does not prove the sentence is the real limit."
     },
     {
       "id": "CKSPEC-ENF-004",
-      "reason": "The table is only as current as the last generate. The drift check is the guard."
+      "signals": [
+        "review-enforcement"
+      ],
+      "reason": "review whether stronger enforcement than script is feasible. The table is only as current as the last generate. The drift check is the guard."
     },
     {
       "id": "CKSPEC-ENF-005",
-      "reason": "Completeness is against the vendored id list. A spec release newer than that file is a drift this checkout must pick up on purpose."
+      "signals": [
+        "review-enforcement"
+      ],
+      "reason": "review whether stronger enforcement than script is feasible. Completeness is against the vendored id list. A spec release newer than that file is a drift this checkout must pick up on purpose."
     },
     {
       "id": "CKSPEC-ENF-006",
-      "reason": "The generator checks that the proof field is present and that the named test exists. It does not re-run every violation test itself."
+      "signals": [
+        "review-enforcement"
+      ],
+      "reason": "review whether stronger enforcement than script is feasible. The generator checks that the proof field is present and that the named test exists. It does not re-run every violation test itself."
     },
     {
       "id": "CKSPEC-ENF-007",
-      "reason": "The signal is automatic. Acting on it, by changing the spec or the tool, is still a separate decision."
+      "signals": [
+        "review-enforcement"
+      ],
+      "reason": "review whether stronger enforcement than script is feasible. The signal is automatic. Acting on it, by changing the spec or the tool, is still a separate decision."
     },
     {
       "id": "CKSPEC-ENF-008",
-      "reason": "Anchors that are shell commands are named, not executed, by the generator. The unit tests execute the checks."
+      "signals": [
+        "review-enforcement"
+      ],
+      "reason": "review whether stronger enforcement than script is feasible. Anchors that are shell commands are named, not executed, by the generator. The unit tests execute the checks."
     },
     {
       "id": "CKSPEC-ENF-009",
-      "reason": "CI checks the reference release verdict. Publishing the source release is a separate step."
+      "signals": [
+        "review-enforcement"
+      ],
+      "reason": "review whether stronger enforcement than script is feasible. CI checks the reference release verdict. Publishing the source release is a separate step."
     },
     {
       "id": "CKSPEC-ENF-010",
-      "reason": "The spec repository aggregates the committed report separately from this local check."
+      "signals": [
+        "review-enforcement"
+      ],
+      "reason": "review whether stronger enforcement than script is feasible. The spec repository aggregates the committed report separately from this local check."
     },
     {
       "id": "CKSPEC-ENF-011",
-      "reason": "The fixtures exercise owned and nested sources and tests. Other tools and unmarked copies remain unverified."
+      "signals": [
+        "review-enforcement"
+      ],
+      "reason": "review whether stronger enforcement than script is feasible. The fixtures exercise owned and nested sources and tests. Other tools and unmarked copies remain unverified."
     },
     {
       "id": "CKSPEC-OUT-001",
-      "reason": "The split is tested at the renderer. A command that bypasses it is caught by framework/checks/layers.py::direct_writes."
+      "signals": [
+        "review-enforcement"
+      ],
+      "reason": "review whether stronger enforcement than test is feasible. The split is tested at the renderer. A command that bypasses it is caught by framework/checks/layers.py::direct_writes."
     },
     {
       "id": "CKSPEC-OUT-002",
-      "reason": "Parser errors before a command resolves stay argparse text. Every command after that uses the renderer."
+      "signals": [
+        "review-enforcement"
+      ],
+      "reason": "review whether stronger enforcement than test is feasible. Parser errors before a command resolves stay argparse text. Every command after that uses the renderer."
     },
     {
       "id": "CKSPEC-OUT-003",
-      "reason": "The envelope is one function. A command that prints its own JSON would be a direct write and fail framework/checks/layers.py::direct_writes."
+      "signals": [
+        "review-enforcement"
+      ],
+      "reason": "review whether stronger enforcement than test is feasible. The envelope is one function. A command that prints its own JSON would be a direct write and fail framework/checks/layers.py::direct_writes."
     },
     {
       "id": "CKSPEC-OUT-004",
-      "reason": "argparse handles help and usage errors before loading settings. The version command uses normal audited output. Commands in this tree do not emit generated artifacts."
+      "signals": [
+        "review-enforcement"
+      ],
+      "reason": "review whether stronger enforcement than test is feasible. argparse handles help and usage errors before loading settings. The version command uses normal audited output. Commands in this tree do not emit generated artifacts."
     },
     {
       "id": "CKSPEC-OUT-005",
-      "reason": "The linter sees imports. The script sees print and stdout writes. A write through a renamed builtin is outside both."
+      "signals": [
+        "review-enforcement"
+      ],
+      "reason": "review whether stronger enforcement than linter is feasible. The linter sees imports. The script sees print and stdout writes. A write through a renamed builtin is outside both."
     },
     {
       "id": "CKSPEC-OUT-006",
-      "reason": "The values come from a version file and from git. A dirty tree is reported. It is not compared to a published release."
+      "signals": [
+        "review-enforcement"
+      ],
+      "reason": "review whether stronger enforcement than test is feasible. The values come from a version file and from git. A dirty tree is reported. It is not compared to a published release."
     },
     {
       "id": "CKSPEC-TEST-001",
-      "reason": "Test-first order is not recoverable after the files exist. The rule is documented and unenforced. no automated check is named"
+      "signals": [
+        "missing-check",
+        "review-enforcement"
+      ],
+      "reason": "no automated check is named; review whether stronger enforcement than honor-system is feasible. Test-first order is not recoverable after the files exist. The rule is documented and unenforced."
     },
     {
       "id": "CKSPEC-TEST-002",
-      "reason": "Statement coverage is the floor. Branch coverage is not configured. The .coveragerc file has no exclude_lines and no omit."
+      "signals": [
+        "review-enforcement"
+      ],
+      "reason": "review whether stronger enforcement than script is feasible. Statement coverage is the floor. Branch coverage is not configured. The .coveragerc file has no exclude_lines and no omit."
     },
     {
       "id": "CKSPEC-TEST-003",
-      "reason": "pytest is the runner. import unittest is not a violation. A hand-rolled fake is not a mock generator and is not flagged."
+      "signals": [
+        "review-enforcement"
+      ],
+      "reason": "review whether stronger enforcement than script is feasible. pytest is the runner. import unittest is not a violation. A hand-rolled fake is not a mock generator and is not flagged."
     },
     {
       "id": "CKSPEC-TEST-004",
-      "reason": "Atomic commits cannot be proven from the current tree. The rule is documented and unenforced. no automated check is named"
+      "signals": [
+        "missing-check",
+        "review-enforcement"
+      ],
+      "reason": "no automated check is named; review whether stronger enforcement than honor-system is feasible. Atomic commits cannot be proven from the current tree. The rule is documented and unenforced."
     },
     {
       "id": "CKSPEC-TEST-005",
-      "reason": "The shared suite pins the revision used to build the application before the upgrade."
+      "signals": [
+        "review-enforcement"
+      ],
+      "reason": "review whether stronger enforcement than test is feasible. The shared suite pins the revision used to build the application before the upgrade."
     },
     {
       "id": "CKSPEC-UPD-001",
-      "reason": "A network remote that cannot be fetched in a few seconds is reported as unavailable. The notice does not guess a version."
+      "signals": [
+        "review-enforcement"
+      ],
+      "reason": "review whether stronger enforcement than test is feasible. A network remote that cannot be fetched in a few seconds is reported as unavailable. The notice does not guess a version."
     },
     {
       "id": "CKSPEC-UPD-002",
-      "reason": "REWRITTEN_NAMES in framework/update.py is empty because this framework does not rewrite paths during an update."
+      "signals": [
+        "review-enforcement"
+      ],
+      "reason": "review whether stronger enforcement than test is feasible. REWRITTEN_NAMES in framework/update.py is empty because this framework does not rewrite paths during an update."
     },
     {
       "id": "CKSPEC-UPD-003",
-      "reason": "The command renders that dict. A reader still has the prose line as well."
+      "signals": [
+        "review-enforcement"
+      ],
+      "reason": "review whether stronger enforcement than test is feasible. The command renders that dict. A reader still has the prose line as well."
     },
     {
       "id": "CKSPEC-UPD-004",
-      "reason": "An unknown key fails at load. A dotted TOML key and a quoted key both name the same option."
+      "signals": [
+        "review-enforcement"
+      ],
+      "reason": "review whether stronger enforcement than test is feasible. An unknown key fails at load. A dotted TOML key and a quoted key both name the same option."
     },
     {
       "id": "CKSPEC-UPD-005",
-      "reason": "After forced interruption the owner may need to restore the previous tree and import record together. The shared consumer job exercises this documented procedure."
+      "signals": [
+        "review-enforcement"
+      ],
+      "reason": "review whether stronger enforcement than test is feasible. After forced interruption the owner may need to restore the previous tree and import record together. The shared consumer job exercises this documented procedure."
     }
   ]
 }

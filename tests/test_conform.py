@@ -101,6 +101,15 @@ class ConformTest(unittest.TestCase):
         )
         self.assertIn("no automated check is named", quiet[0]["reason"])
 
+        self.assertEqual(quiet[0]["signals"], ["missing-check", "review-enforcement"])
+        self.assertEqual(rows[0]["signals"], ["review-enforcement", "missing-violation-test"])
+        claim = {"checks": ["check"], "violation_evidence": "design.md", "gap": "context"}
+        for level in ("compile-time", "structural"):
+            claim.update(enforcement_level=level, violation_tests=[])
+            self.assertEqual(feedback_for({"id": claim})[0]["signals"], ["missing-violation-test"])
+            claim["violation_tests"] = ["test"]
+            self.assertEqual(feedback_for({"id": claim}), [])
+
     def test_report_is_deterministic(self) -> None:
         first, audit_first, errors = generate(ROOT)
         second, audit_second, _errors = generate(ROOT)
