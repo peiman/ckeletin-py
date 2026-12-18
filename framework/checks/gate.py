@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import subprocess
+import tempfile
 import sys
 from pathlib import Path
 
@@ -17,6 +19,7 @@ from framework.checks.thin_commands import find_fat_commands
 from framework.config import KEY_APP_LOG_FILE, env_name
 from framework.conform import run_conform
 from framework.project import is_reference
+from framework.walk import ignore_nested, needs_copy
 
 
 def static_failures(root: Path) -> list[str]:
@@ -36,6 +39,20 @@ def static_failures(root: Path) -> list[str]:
 
 def coverage_failures(root: Path) -> list[str]:
     """Run the suite under coverage. The floor lives in .coveragerc. No exclusions."""
+    if needs_copy(root):
+        with tempfile.TemporaryDirectory(prefix="ckeletin-coverage-") as tmp:
+            project = Path(tmp) / "project"
+            shutil.copytree(root, project, ignore=ignore_nested)
+            # Existing consumer probes run .venv/bin/lint-imports directly.
+            # Only expose the active POSIX environment, never a foreign one.
+            venv = root / ".venv"
+            if os.name == "posix" and venv.is_dir() and venv.samefile(sys.prefix):
+                (project / ".venv").symlink_to(sys.prefix, target_is_directory=True)
+            return _run_coverage(project)
+    return _run_coverage(root)
+
+
+def _run_coverage(root: Path) -> list[str]:
     rc = root / ".coveragerc"
     if not rc.is_file():
         return [".coveragerc is missing"]

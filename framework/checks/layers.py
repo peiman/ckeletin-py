@@ -11,10 +11,9 @@ import sys
 import tempfile
 from pathlib import Path
 
-from framework.walk import python_files
+from framework.walk import SKIP, boundary, ignore_nested, needs_copy, python_files
 
 ALLOWED_APP_PACKAGES = {"commands", "logic", "public"}
-_SKIP = {"__pycache__", ".git", ".venv", "logs", "htmlcov"}
 
 
 def _lint_bin() -> str | None:
@@ -31,7 +30,7 @@ def root_python_files(root: Path) -> list[str]:
     """Check loose modules and trees outside the scaffold's source roots."""
     outside = [
         path.name for path in root.iterdir()
-        if path.is_dir() and path.name not in _SKIP | {"app", "framework", "tests"}
+        if path.is_dir() and path.name not in SKIP | {"app", "framework", "tests", "logs", "htmlcov"}
         and not (path / "pyvenv.cfg").is_file()
     ]
     misplaced = list(root.glob("*.py")) + python_files(root, *outside)
@@ -64,7 +63,7 @@ def stray_packages(root: Path) -> list[str]:
         return ["app: application tree is missing"]
     violations = []
     for path in sorted(app.iterdir()):
-        if not path.is_dir() or path.name in _SKIP:
+        if not path.is_dir() or path.name in SKIP or boundary(path):
             continue
         if path.name not in ALLOWED_APP_PACKAGES:
             violations.append(f"app/{path.name}: package is outside the designated layers")
@@ -168,34 +167,16 @@ def logic_prints(root: Path) -> list[str]:
     return [item for item in direct_writes(root) if item.startswith("app/logic/")]
 
 
-def _has_nested_repo(root: Path) -> bool:
-    for name in ("app", "framework"):
-        base = root / name
-        if not base.is_dir():
-            continue
-        for git in base.rglob(".git"):
-            if git.parent != root:
-                return True
-    return False
-
-
 def _copy_without_nested(root: Path) -> Path:
     dest = Path(tempfile.mkdtemp(prefix="ckeletin-lint-"))
 
-    def ignore(directory: str, names: list[str]) -> list[str]:
-        skipped = []
-        for name in names:
-            if name in _SKIP or (Path(directory) / name / ".git").exists():
-                skipped.append(name)
-        return skipped
-
     for item in (".importlinter", "app", "framework"):
         src = root / item
-        if not src.exists():
+        if not src.exists() or boundary(src):
             continue
         target = dest / item
         if src.is_dir():
-            shutil.copytree(src, target, ignore=ignore)
+            shutil.copytree(src, target, ignore=ignore_nested)
         else:
             shutil.copy2(src, target)
     return dest
@@ -204,7 +185,7 @@ def _copy_without_nested(root: Path) -> Path:
 def _absent_layers(root: Path) -> set[str]:
     return {
         f"app.{name}" for name in ("logic", "public")
-        if not any((root / "app" / name).rglob("*.py"))
+        if not python_files(root, f"app/{name}")
         and not (root / "app" / f"{name}.py").is_file()
     }
 
@@ -254,7 +235,7 @@ def import_contracts(root: Path) -> list[str]:
         return ["lint-imports is not installed"]
     target = root
     cleanup: Path | None = None
-    if _has_nested_repo(root) or _absent_layers(root):
+    if needs_copy(root) or _absent_layers(root):
         target = _copy_without_nested(root)
         cleanup = target
     try:

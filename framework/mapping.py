@@ -1,4 +1,4 @@
-"""Conformance mapping for spec 0.17.0. The report is generated from this table."""
+"""Conformance mapping for spec 0.17.1. The report is generated from this table."""
 
 from __future__ import annotations
 
@@ -250,10 +250,11 @@ CLAIMS: dict[str, dict] = {
     ),
     "CKSPEC-ENF-011": claim(
         "script",
-        "framework/walk.py::python_files skips a directory whose parent contains .git. framework/checks/layers.py::import_contracts copies the tree without those directories before running the linter.",
-        "The tests cover a nested checkout under app/. They do not prove every future scanner shares the helper.",
-        ["framework/walk.py::python_files"],
-        ["tests/test_walk.py::WalkTest.test_nested_git_is_skipped"],
+        "framework/walk.py::python_files prunes Git checkouts and independent Python projects. Import lint and coverage use a filtered copy when needed.",
+        "The fixtures exercise owned and nested sources and tests. Other tools and unmarked copies remain unverified.",
+        ["framework/walk.py::python_files", "framework/checks/gate.py::coverage_failures"],
+        ["tests/test_walk.py::WalkTest.test_only_project_sources_are_walked",
+         "tests/test_walk.py::WalkTest.test_coverage_collects_only_owned_sources_and_tests"],
     ),
     "CKSPEC-OUT-001": claim(
         "test",

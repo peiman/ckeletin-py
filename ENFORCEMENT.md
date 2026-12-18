@@ -38,7 +38,7 @@ A rung below compile-time is recorded here. The requirement itself is unchanged.
 | CKSPEC-ENF-008 | declared | script | Anchors that are shell commands are named, not executed, by the generator. The unit tests execute the checks. |
 | CKSPEC-ENF-009 | declared | script | CI checks the reference release verdict. Publishing the source release is a separate step. |
 | CKSPEC-ENF-010 | declared | script | The spec repository aggregates the committed report separately from this local check. |
-| CKSPEC-ENF-011 | declared | script | The tests cover a nested checkout under app/. They do not prove every future scanner shares the helper. |
+| CKSPEC-ENF-011 | declared | script | The fixtures exercise owned and nested sources and tests. Other tools and unmarked copies remain unverified. |
 | CKSPEC-OUT-001 | declared | test | The split is tested at the renderer. A command that bypasses it is caught by framework/checks/layers.py::direct_writes. |
 | CKSPEC-OUT-002 | declared | test | Parser errors before a command resolves stay argparse text. Every command after that uses the renderer. |
 | CKSPEC-OUT-003 | declared | test | The envelope is one function. A command that prints its own JSON would be a direct write and fail framework/checks/layers.py::direct_writes. |
