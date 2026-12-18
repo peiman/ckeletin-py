@@ -5,11 +5,11 @@
 **The Python frame for a bespoke CLI. The same spec Go and Rust meet, checked with Python tools.**
 
 [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
-[![Spec](https://img.shields.io/badge/spec-0.17.0-blueviolet)](https://github.com/peiman/ckeletin)
+[![Spec](https://img.shields.io/badge/spec-0.17.1-blueviolet)](https://github.com/peiman/ckeletin)
 
 </div>
 
-The spec pin is 0.17.0. The [consumer suite](https://github.com/peiman/ckeletin/tree/main/acceptance) checks each PR against a previous source revision and a fresh application. The [v0.1.0 source release](https://github.com/peiman/ckeletin-py/releases/tag/v0.1.0) includes the CLI and the framework. The large mark is [logo/ckeletin-py-logo-large.png](logo/ckeletin-py-logo-large.png).
+The spec pin is 0.17.1. The [consumer suite](https://github.com/peiman/ckeletin/tree/main/acceptance) checks each PR against a previous source revision and a fresh application. The [v0.1.0 source release](https://github.com/peiman/ckeletin-py/releases/tag/v0.1.0) includes the CLI and the framework. The large mark is [logo/ckeletin-py-logo-large.png](logo/ckeletin-py-logo-large.png).
 
 ---
 

@@ -1,8 +1,8 @@
 {
   "scope": "declarations",
-  "spec_sha256": "95149a5d49ab25fbf0499254c7c070bf703fd5ec1819750b29f596781ff73134",
+  "spec_sha256": "30b66e15fb2ca6f5c7c32b938be1d1babd6541268ef5eb780da653ab7acb7956",
   "implementation": "ckeletin-py",
-  "spec_version": "0.17.0",
+  "spec_version": "0.17.1",
   "requirements": {
     "CKSPEC-AGENT-001": {
       "checks": [
@@ -389,14 +389,16 @@
     },
     "CKSPEC-ENF-011": {
       "checks": [
-        "framework/walk.py::python_files"
+        "framework/walk.py::python_files",
+        "framework/checks/gate.py::coverage_failures"
       ],
       "enforcement_level": "script",
-      "evidence": "framework/walk.py::python_files skips a directory whose parent contains .git. framework/checks/layers.py::import_contracts copies the tree without those directories before running the linter.",
+      "evidence": "framework/walk.py::python_files prunes Git checkouts and independent Python projects. Import lint and coverage use a filtered copy when needed.",
       "status": "declared",
       "violation_evidence": null,
       "violation_tests": [
-        "tests/test_walk.py::WalkTest.test_nested_git_is_skipped"
+        "tests/test_walk.py::WalkTest.test_only_project_sources_are_walked",
+        "tests/test_walk.py::WalkTest.test_coverage_collects_only_owned_sources_and_tests"
       ]
     },
     "CKSPEC-OUT-001": {
@@ -723,7 +725,7 @@
     },
     {
       "id": "CKSPEC-ENF-011",
-      "reason": "The tests cover a nested checkout under app/. They do not prove every future scanner shares the helper."
+      "reason": "The fixtures exercise owned and nested sources and tests. Other tools and unmarked copies remain unverified."
     },
     {
       "id": "CKSPEC-OUT-001",
