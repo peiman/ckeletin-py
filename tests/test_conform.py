@@ -130,6 +130,16 @@ class ConformTest(unittest.TestCase):
         code, message = run_conform(ROOT)
         self.assertEqual(code, 0, message)
 
+    def test_reference_release_rejects_a_noop(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for identity in ("", "invalid toml", 'role = "project"\nname = "demo"'):
+                (root / "ckeletin-project.toml").write_text(identity)
+                with temporary_env(CKELETIN_REQUIRE_REFERENCE="1"):
+                    code, message = release_gate(root)
+                self.assertNotEqual(code, 0)
+                self.assertIn("verified nothing", message)
+
     def test_release_refuses_drift(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             reference = Path(tmp) / "reference"

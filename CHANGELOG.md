@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The source release workflow requires a current spec, a matching version tag and a successful reference check. A derived project's no-op cannot authorize publication.
+
 - Conformance reports flag missing checks and missing violation tests for enforcement claims. They prompt review of whether stronger enforcement is feasible and treat structural and compile-time enforcement as equally strong.
 
 - Keep nested repositories, linked worktrees and independent Python projects out of layer checks, test discovery and coverage. Tool-only configuration still belongs to the project.

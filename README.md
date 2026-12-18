@@ -19,7 +19,7 @@ ckeletin-py is the Python implementation of the ckeletin spec. It is the frame a
 
 - **The framework updates on its own** — `python -m app update --upstream PATH` replaces `framework/` and leaves `app/` byte for byte
 - **The layers stay apart** — argparse is imported only in `app/commands/`. `app/logic/` returns data and does not print
-- **The check is one command** — `python -m app check` runs the release gate. Statement coverage of `app` and `framework` has a floor of 85 percent
+- **The check is one command** — `python -m app check` runs local quality checks. Statement coverage of `app` and `framework` has a floor of 85 percent
 - **Tests use pytest** — `unittest.mock` and `pytest_mock` are rejected
 
 ## What You Get
@@ -133,3 +133,13 @@ If replacement is interrupted, confirm the updater has stopped. Save the worktre
 - `framework/` is replaced by `python -m app update --upstream PATH`.
 
 The 2026-11-09 four-check probe is recorded in [RESULTS.md](RESULTS.md). `lint-imports` still has to be run with its working directory at the package root.
+
+## Source releases
+
+The [source release workflow](.github/workflows/release.yml) checks the
+reference against the latest spec weekly. A dispatch on a branch also
+checks without publishing. To publish after changelog review, dispatch
+the workflow on the existing `vX.Y.Z` tag matching `VERSION`. Publication
+requires passing project checks, a matching spec manifest and a successful
+`python -m app release` for the reference implementation. The local
+command alone uses the pinned manifest and never publishes.
