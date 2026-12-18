@@ -36,6 +36,10 @@ class NoticeTest(unittest.TestCase):
         self.assertEqual(notice.reason, "disabled")
         self.assertFalse(notice.shown)
 
+    def test_numeric_ci_skips_before_contacting_the_remote(self) -> None:
+        with temporary_env(CI="1"):
+            self.assertEqual(look_for_update(ROOT).reason, "ci")
+
     def test_ci_skips(self) -> None:
         with temporary_env(CKELETIN_NO_UPDATE_NOTICE=None, CI="true"):
             self.assertEqual(look_for_update(ROOT).reason, "ci")
@@ -91,6 +95,12 @@ class NoticeTest(unittest.TestCase):
             notice = look_for_update(root, upstream)
         self.assertEqual(notice.reason, "current")
         self.assertFalse(notice.shown)
+
+    def test_build_metadata_does_not_change_version_precedence(self) -> None:
+        self.assertTrue(is_newer("1.10.0+build.5", "1.9.9"))
+        self.assertFalse(is_newer("1.2.3+build.2", "1.2.3+build.1"))
+        self.assertTrue(is_newer("1.2.3+release", "1.2.3-rc.1+build.1"))
+        self.assertFalse(is_newer("1.2.3+build-test", "1.2.3"))
 
     def test_two_prereleases_are_not_an_update(self) -> None:
         self.assertFalse(is_newer("1.2.3-rc.2", "1.2.3-rc.1"))

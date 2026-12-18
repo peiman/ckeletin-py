@@ -4,7 +4,8 @@ from __future__ import annotations
 
 
 def _parse(value: str) -> tuple[tuple[int, int, int], str]:
-    text = value.strip().lstrip("v")
+    # Build metadata has no precedence, even when it contains a hyphen.
+    text = value.strip().lstrip("v").partition("+")[0]
     core, _, pre = text.partition("-")
     parts = [int(piece) for piece in core.split(".") if piece != ""]
     while len(parts) < 3:

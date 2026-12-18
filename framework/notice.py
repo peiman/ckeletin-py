@@ -42,7 +42,7 @@ class Notice:
 
 
 def _ci() -> bool:
-    return os.environ.get("CI") == "true" or os.environ.get("GITHUB_ACTIONS") == "true"
+    return any(os.environ.get(key, "").strip().lower() in {"1", "true"} for key in ("CI", "GITHUB_ACTIONS"))
 
 
 def _git(root: Path, *args: str, timeout: int = 2) -> subprocess.CompletedProcess[str] | None:
