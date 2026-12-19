@@ -110,6 +110,26 @@ The catalog names the project `demo`. Initialize version control in the project 
 
 Point `--upstream` at a local source checkout that contains the recorded revision. Preview with `python -m app update --upstream PATH --check` and apply with `python -m app update --upstream PATH`. Review and commit the updated framework and import record together. Repeating that revision leaves both in place.
 
+The default preview compiles `app/` with the candidate framework and runs
+`python -m app --output json catalog` when the entry exists. An existing
+consumer using `framework.update.perform` can choose a different read-only
+smoke test in `ckeletin-project.toml`. For example, with `src/toolbox/cli.py`:
+
+```toml
+[compatibility]
+source = "src"
+module = "toolbox.cli"
+args = ["list"]
+```
+
+Choose one top-level directory named with a Python identifier. Keep it
+free of symlinks. The updater copies that directory into a disposable
+project with the candidate framework and runs the module there. Arguments
+are literal strings. A missing source, wrong entry location or nonzero exit
+stops replacement. Python ignores inherited `PYTHONPATH` in the preview.
+Installed dependencies remain available. This tests the chosen invocation
+only. Scaffolding and the reference architecture checks still target `app/`.
+
 When a newer framework version is available, `python -m app check` prints
 the version and update command on stderr in text mode. Build metadata
 does not affect the comparison. The check skips the notice when `CI` or

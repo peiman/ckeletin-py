@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 import tempfile
@@ -34,6 +35,75 @@ def base_pair(tmp: Path) -> tuple[Path, Path]:
 
 
 class UpdateFlowTest(unittest.TestCase):
+    def test_preview_cannot_borrow_a_package_from_pythonpath(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            project, upstream = base_pair(Path(tmp))
+            other = Path(tmp) / "other"
+            other.mkdir()
+            (other / "outside_checkout.py").write_text("value = 1\n")
+            (project / "app/__main__.py").write_text("import outside_checkout\n")
+            before = os.environ.get("PYTHONPATH")
+            try:
+                os.environ["PYTHONPATH"] = str(other)
+                result = perform(project, upstream)
+            finally:
+                if before is None:
+                    del os.environ["PYTHONPATH"]
+                else:
+                    os.environ["PYTHONPATH"] = before
+            self.assertTrue(result.stopped)
+            self.assertIn("outside_checkout", result.message)
+            self.assertEqual((project / "framework/marker.py").read_text(), "base\n")
+            self.assertFalse((project / ".ckeletin-imported").exists())
+
+    def test_named_consumer_runs_against_preview_and_keeps_source(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            project, upstream = base_pair(Path(tmp))
+            shutil.rmtree(project / "app")
+            package = project / "src/toolbox"
+            package.mkdir(parents=True)
+            (package / "__init__.py").touch()
+            (project / "ckeletin-project.toml").write_text(
+                '[compatibility]\nsource = "src"\nmodule = "toolbox.cli"\nargs = ["list", "two words"]\n'
+            )
+            entry = package / "cli.py"
+            entry.write_text("raise SystemExit('intentional refusal')\n")
+            refused = perform(project, upstream, compatibility=True)
+            self.assertTrue(refused.stopped)
+            self.assertIn("intentional refusal", refused.message)
+            content = (
+                "import sys, pathlib\n"
+                "root = pathlib.Path.cwd()\n"
+                "assert pathlib.Path(__file__) == root / 'src/toolbox/cli.py'\n"
+                f"assert str(root) != {str(project)!r}\n"
+                "assert (root / 'framework/marker.py').read_text() == 'new\\n'\n"
+                "assert sys.argv[1:] == ['list', 'two words']\n"
+            )
+            entry.write_text(content)
+            checked = perform(project, upstream, compatibility=True)
+            self.assertFalse(checked.stopped, checked.message)
+            self.assertEqual((project / "framework/marker.py").read_text(), "base\n")
+            applied = perform(project, upstream)
+            self.assertTrue(applied.kept, applied.message)
+            self.assertEqual(entry.read_text(), content)
+            self.assertFalse((project / "app").exists())
+            self.assertEqual((project / "framework/marker.py").read_text(), "new\n")
+
+    def test_missing_or_invalid_consumer_stops_without_replacement(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            project, upstream = base_pair(Path(tmp))
+            shutil.rmtree(project / "app")
+            (project / "src").mkdir()
+            for settings in ('source = "src"\nmodule = "json.tool"', "", "source = '..'", "source = 'framework'", "source = '.'",
+                             "source = 'src'", "module = 'sys'", "args = 'shell'"):
+                if settings:
+                    (project / "ckeletin-project.toml").write_text("[compatibility]\n" + settings)
+                result = perform(project, upstream)
+                self.assertTrue(result.stopped, settings)
+                self.assertIn("compatibility", result.message)
+                self.assertEqual((project / "framework/marker.py").read_text(), "base\n")
+                self.assertFalse((project / ".ckeletin-imported").exists())
+
     def test_default_and_explicit_ref_are_distinct(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             project, upstream = base_pair(Path(tmp))
