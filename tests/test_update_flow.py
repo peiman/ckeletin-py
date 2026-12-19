@@ -142,6 +142,102 @@ class UpdateFlowTest(unittest.TestCase):
             self.assertEqual(page.read_bytes(), b"current")
             self.assertEqual((project / "framework/VERSION").read_text().strip(), "0.2.0")
 
+    def test_repository_gate_blocks_preview_and_replacement(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            project, upstream = base_pair(root)
+            shutil.rmtree(project / ".git")
+            git_init(root)
+            (root / "library").mkdir()
+            policy = root / "library/policy"
+            policy.write_text("reject")
+            (root / "rules.txt").write_text("library/policy")
+            (root / "unrelated").touch()
+            (project / "app/__main__.py").write_text(
+                "from pathlib import Path\n"
+                "Path('ran').write_text('primary')\n"
+            )
+            (project / "app/gate.py").write_text(
+                "import sys, pathlib\n"
+                "here = pathlib.Path.cwd()\n"
+                "project = pathlib.Path(__file__).parents[1]\n"
+                "assert project.name == 'proj'\n"
+                "assert not (here / 'unrelated').exists()\n"
+                "assert (project / 'framework/marker.py').read_text() == 'new\\n'\n"
+                "if sys.argv[1:] == ['one argument']:\n"
+                "    assert here == project and (here / 'ran').read_text() == 'primary'\n"
+                "    (here / 'ran').write_text('second')\n"
+                "else:\n"
+                "    assert project.parent == here and (project / 'ran').read_text() == 'second'\n"
+                "    policy = here / (here / sys.argv[1]).read_text()\n"
+                "    if policy.read_text() != 'accept': raise SystemExit('repository veto')\n"
+                "    policy.write_text('temporary')\n"
+                "    (project / 'framework/marker.py').write_text('temporary')\n"
+            )
+            (project / "ckeletin-project.toml").write_text(
+                '[compatibility]\nsource = "app"\nmodule = "app"\n'
+                'repository_inputs = ["rules.txt", "library"]\n'
+                '[[compatibility.gates]]\nmodule = "app.gate"\nargs = ["one argument"]\n'
+                '[[compatibility.gates]]\nmodule = "app.gate"\nargs = ["rules.txt"]\ncwd = "repository"\n'
+            )
+            commit_all(root, "Consumer and policy")
+            self.assertFalse(perform(project, upstream, dry_run=True).stopped)
+            for preview in (True, False):
+                result = perform(project, upstream, compatibility=preview)
+                self.assertTrue(result.stopped)
+                self.assertIn("repository veto", result.message)
+                self.assertIn("app.gate", result.message)
+                self.assertFalse(result.kept)
+                self.assertFalse((project / ".ckeletin-imported").exists())
+                self.assertEqual((project / "framework/marker.py").read_text(), "base\n")
+            policy.write_text("accept")
+            checked = perform(project, upstream, compatibility=True)
+            self.assertFalse(checked.stopped, checked.message)
+            self.assertIn("2 additional gates", checked.message)
+            self.assertEqual((project / "framework/marker.py").read_text(), "base\n")
+            applied = perform(project, upstream)
+            self.assertTrue(applied.kept, applied.message)
+            self.assertEqual((project / "framework/marker.py").read_text(), "new\n")
+            self.assertEqual(policy.read_text(), "accept")
+            self.assertFalse((project / "ran").exists())
+
+    def test_repository_inputs_are_bounded_by_the_checkout(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            project, upstream = base_pair(root)
+            shutil.rmtree(project / ".git")
+            git_init(root)
+            (root / "alias").symlink_to(project, target_is_directory=True)
+            commit_all(root, "Track the installed framework")
+            (project / "app/__main__.py").write_text("raise SystemExit('unexpected invocation')\n")
+            for inputs in ('["proj"]', '["../other"]', '["alias"]', '["up"]', '["missing"]', '[".git"]'):
+                with self.subTest(inputs=inputs):
+                    (project / "ckeletin-project.toml").write_text(
+                        '[compatibility]\nsource="app"\nmodule="app"\nrepository_inputs=' + inputs
+                        + '\n[[compatibility.gates]]\nmodule="app"\ncwd="repository"\n'
+                    )
+                    result = perform(project, upstream)
+                    self.assertTrue(result.stopped)
+                    self.assertIn("compatibility", result.message)
+                    self.assertNotIn("unexpected invocation", result.message)
+
+    def test_invalid_gate_cannot_fall_back_to_smoke_test(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            project, upstream = base_pair(Path(tmp))
+            (project / "app/__main__.py").write_text("raise SystemExit('unexpected invocation')\n")
+            config = project / "ckeletin-project.toml"
+            for value in ('gates = "shell"', 'gates = [1]', 'gates = [{}]', 'gates = [{module="app",args="a"}]',
+                          'gates = [{module="app",cwd=".."}]', 'gates = [{module="app",command="ignored"}]',
+                          'gates = [{module="missing"}]', 'repository_inputs = [".."]',
+                          'gates = [{module="app",cwd="repository"}]'):
+                with self.subTest(value=value):
+                    config.write_text('[compatibility]\nsource = "app"\nmodule = "app"\n' + value)
+                    result = perform(project, upstream)
+                    self.assertTrue(result.stopped)
+                    self.assertIn("compatibility", result.message)
+                    self.assertNotIn("unexpected invocation", result.message)
+                    self.assertEqual((project / "framework/marker.py").read_text(), "base\n")
+
     def test_preview_refuses_invalid_inputs_before_running_consumer(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             project, upstream = base_pair(Path(tmp))

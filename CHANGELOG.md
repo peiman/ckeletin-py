@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Update previews and replacements can run additional consumer gates. A nested project can include selected repository inputs and run a check from the copied Git root.
+
 - Check one public-to-private dependency in an existing named package with `python -m framework.checks.package`. It lists the modules it inspected and reports the import chain.
 
 - Update previews can include selected project files and directories from the working copy with `compatibility.inputs`.
