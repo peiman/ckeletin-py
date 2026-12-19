@@ -120,6 +120,7 @@ smoke test in `ckeletin-project.toml`. For example, with `src/toolbox/cli.py`:
 source = "src"
 module = "toolbox.cli"
 args = ["list"]
+inputs = ["docs", "README.md"]
 ```
 
 Choose one top-level directory named with a Python identifier. Keep it
@@ -127,8 +128,20 @@ free of symlinks. The updater copies that directory into a disposable
 project with the candidate framework and runs the module there. Arguments
 are literal strings. A missing source, wrong entry location or nonzero exit
 stops replacement. Python ignores inherited `PYTHONPATH` in the preview.
-Installed dependencies remain available. This tests the chosen invocation
-only. Scaffolding and the reference architecture checks still target `app/`.
+Installed dependencies remain available.
+
+Use optional `inputs` when the command reads files outside the source
+directory. List only the top-level files and directories it needs. In
+this example the preview copies the current `docs/` tree and `README.md`,
+including uncommitted edits. Missing inputs, links, nested Git repositories,
+hidden top-level names and paths with separators stop the update. Omit
+`inputs` for a source-only check. The project configuration and `VERSION`
+are copied automatically when present.
+
+A successful preview covers only the chosen invocation. Choose a command
+that actually uses the framework services you depend on. Run trusted code
+only. A temporary copy does not isolate a command from the rest of the
+machine. Scaffolding and the reference layer checks still target `app/`.
 
 When a newer framework version is available, `python -m app check` prints
 the version and update command on stderr in text mode. Build metadata

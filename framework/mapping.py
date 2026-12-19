@@ -351,7 +351,10 @@ CLAIMS: dict[str, dict] = {
         "framework/update.py::perform replaces framework/ only. It reports the version before and after, stops on a local difference, and can dry-run or restore.",
         "REWRITTEN_NAMES in framework/update.py is empty because this framework does not rewrite paths during an update.",
         ["framework/update.py::perform"],
-        ["tests/test_update_flow.py::UpdateFlowTest.test_dry_run_shows_a_difference"],
+        ["tests/test_update_flow.py::UpdateFlowTest.test_dry_run_shows_a_difference",
+         "tests/test_update_flow.py::UpdateFlowTest.test_named_consumer_runs_against_preview_and_keeps_source",
+         "tests/test_update_flow.py::UpdateFlowTest.test_preview_uses_only_declared_inputs_from_working_copy",
+         "tests/test_update_flow.py::UpdateFlowTest.test_preview_refuses_invalid_inputs_before_running_consumer"],
     ),
     "CKSPEC-UPD-003": claim(
         "test",
