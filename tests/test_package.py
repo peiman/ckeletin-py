@@ -73,9 +73,14 @@ class PackageTest(unittest.TestCase):
             self.inspect()
 
     def test_command_distinguishes_bad_input_from_a_forbidden_import(self):
+        # The installed application has its own runtime with no developer tools.
+        # The documented external invocation must use the tool checkout.
+        (self.root / "framework").mkdir()
+        (self.root / "framework/__init__.py").write_text("raise RuntimeError('wrong framework')\n")
+
         def run():
             result = subprocess.run(
-                [sys.executable, "-B", "-m", "framework.checks.package", self.relative,
+                [sys.executable, "-B", "-P", "-m", "framework.checks.package", self.relative,
                  "toolbox.api", "toolbox.engine"],
                 env={**os.environ, "PYTHONPATH": str(Path(__file__).resolve().parents[1])},
                 cwd=self.root, capture_output=True, text=True,

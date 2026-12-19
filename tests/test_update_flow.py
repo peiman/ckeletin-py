@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import sys
 import shutil
 import subprocess
 import tempfile
@@ -34,7 +35,109 @@ def base_pair(tmp: Path) -> tuple[Path, Path]:
     return project, upstream
 
 
+def full_candidate(upstream: Path) -> None:
+    source = Path(__file__).resolve().parents[1] / "framework"
+    shutil.copytree(source, upstream / "framework", dirs_exist_ok=True,
+                    ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+    commit_all(upstream, "full framework")
+
+
 class UpdateFlowTest(unittest.TestCase):
+    def test_runtime_update_keeps_checks_external_and_protects_the_installed_tree(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            project, upstream = base_pair(Path(tmp))
+            full_candidate(upstream)
+            (project / "src").mkdir()
+            (project / "src/service.py").write_text(
+                "from framework import output, config, project, buildinfo\n"
+                "from pathlib import Path\n"
+                "assert Path(output.__file__).resolve().parent == Path.cwd() / 'framework'\n"
+                "assert not Path('framework/checks').exists()\n"
+            )
+            config = project / "ckeletin-project.toml"
+            settings = '[compatibility]\nsource = "src"\nmodule = "service"\n'
+            config.write_text(settings + 'installation = "runtime"\n')
+            local = project / "framework"
+            pin = project / ".ckeletin-imported"
+            dry = perform(project, upstream, dry_run=True)
+            self.assertIn("full -> runtime", dry.message)
+            preview = perform(project, upstream, compatibility=True)
+            self.assertFalse(preview.stopped, preview.message)
+            self.assertIn("runtime", preview.message)
+            self.assertFalse(pin.exists())
+            self.assertTrue((local / "marker.py").exists())
+            result = perform(project, upstream)
+            self.assertTrue(result.kept, result.message)
+            self.assertEqual({p.name for p in local.iterdir()},
+                             {"VERSION", "__init__.py", "config.py", "output.py", "buildinfo.py", "project.py"})
+            self.assertTrue(pin.read_text().startswith("runtime-v1:"))
+            # Load the installed services without site-packages or PYTHONPATH.
+            subprocess.run(
+                [sys.executable, "-I", "-S", "-B", "-c",
+                 "import sys, runpy; sys.path.insert(0, '.'); runpy.run_path('src/service.py')"],
+                cwd=project, check=True,
+            )
+            commit_all(project, "runtime")
+            self.assertIn("already up to date", perform(project, upstream).message)
+            with (upstream / "framework/output.py").open("a") as out:
+                out.write("\n# revised service\n")
+            commit_all(upstream, "new service at the same version")
+            upgraded = perform(project, upstream)
+            self.assertTrue(upgraded.kept, upgraded.message)
+            self.assertIn("# revised service", (local / "output.py").read_text())
+            self.assertFalse((local / "checks").exists())
+            commit_all(project, "runtime upgrade")
+            config.write_text(settings)
+            self.assertIn("choose installation", perform(project, upstream).message)
+            self.assertNotEqual(replace_framework(project, upstream / "framework"), 0)
+            config.write_text(settings + 'installation = "typo"\n')
+            self.assertIn("installation", perform(project, upstream).message)
+            config.write_text(settings + 'installation = "full"\n')
+            (project / "src/service.py").write_text("import framework.checks.layers\n")
+            restored = perform(project, upstream)
+            self.assertTrue(restored.kept, restored.message)
+            self.assertTrue((local / "checks/package.py").is_file())
+            self.assertNotIn(":", pin.read_text())
+            commit_all(project, "full")
+            config.write_text(settings + 'installation = "runtime"\n')
+            # A missing consumer dependency must veto switching at the same revision.
+            blocked = perform(project, upstream)
+            self.assertTrue(blocked.stopped)
+            self.assertIn("framework.checks", blocked.message)
+            self.assertTrue((local / "checks/package.py").is_file())
+
+    def test_runtime_checks_its_recorded_baseline_before_filtering_the_candidate(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            project, upstream = base_pair(Path(tmp))
+            config = project / "ckeletin-project.toml"
+            config.write_text('[compatibility]\nsource = "app"\nmodule = "app"\ninstallation = "runtime"\n')
+            (project / "app/__main__.py").write_text("import framework.output\n")
+            missing = perform(project, upstream)
+            self.assertTrue(missing.stopped)
+            self.assertIn("runtime", missing.message)
+            full_candidate(upstream)
+            local = project / "framework"
+            (local / "marker.py").write_text("local\n")
+            commit_all(project, "local full change")
+            refusal = perform(project, upstream)
+            self.assertTrue(refusal.stopped)
+            self.assertIn("marker.py", refusal.difference)
+            self.assertTrue(perform(project, upstream, discard=True).kept)
+            commit_all(project, "runtime")
+            (local / "extra.py").touch()
+            self.assertIn("uncommitted", perform(project, upstream, discard=True).message)
+            (local / "output.py").unlink()
+            (local / "config.py").write_text("local\n")
+            commit_all(project, "local runtime changes")
+            blocked = perform(project, upstream)
+            self.assertTrue(blocked.stopped)
+            self.assertEqual(blocked.difference.splitlines(), ["config.py", "extra.py", "output.py"])
+            self.assertTrue((local / "extra.py").exists())
+            pin = project / ".ckeletin-imported"
+            pin.write_text("runtime-v1:HEAD\n")
+            commit_all(project, "invalid baseline")
+            self.assertIn("invalid runtime revision", perform(project, upstream, discard=True).message)
+
     def test_preview_cannot_borrow_a_package_from_pythonpath(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             project, upstream = base_pair(Path(tmp))

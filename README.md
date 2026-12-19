@@ -188,6 +188,46 @@ failure. Errors without additional details use `details: null`.
 
 If replacement is interrupted, confirm the updater has stopped. Save the worktree and index, including any `.ckeletin-update-*` directory. When the old import record is still present, move the partial `framework/` aside and move the matching `previous/` backup back to `framework/`. If the record changed too, restore both paths from the last reviewed commit after preserving any edits. Keep unrelated staged files and drafts. Run `python -m app check` and a familiar command before retrying.
 
+## Keep development tools outside an existing application
+
+A project that uses only configuration, output, build information and
+project identity can install those services without the development
+checks. The generated CLI needs the full framework for its own commands.
+Keep its default installation.
+
+Start with an existing managed import. In the project's
+`ckeletin-project.toml`, add `installation = "runtime"` inside
+`[compatibility]`, **before** any `[[compatibility.gates]]`. Choose a
+command that actually uses the services and include your repository
+checks. Run the updater from a separate, trusted ckeletin-py checkout
+with the recorded revision available. For example, from that checkout, set `REV` to the reviewed commit ID:
+
+```sh
+.venv/bin/python - /path/to/tool "${REV:?set REV to a commit ID}" <<'PY'
+from pathlib import Path
+import sys
+from framework.update import perform
+
+result = perform(Path(sys.argv[1]), Path.cwd(), ref=sys.argv[2], compatibility=True)
+print(result.message)
+raise SystemExit(int(result.stopped))
+PY
+```
+
+Use the same commit for the preview and replacement. Change
+`compatibility=True` to `compatibility=False` to apply. The updater
+reruns the selected gates before replacing files. Commit `framework/` and
+`.ckeletin-imported` together.
+
+The runtime contains `VERSION`, `__init__.py`, `buildinfo.py`, `config.py`,
+`output.py` and `project.py`. These files use the standard library. The
+updater and checks stay in the tool checkout. The record
+`runtime-v1:<commit>` identifies the exact file set and revision. A
+plain commit still identifies the full tree. Each update checks the
+installed set for local changes before preparing the requested one.
+To switch back, set `installation = "full"` explicitly. Removing the
+setting while a runtime is installed stops the update.
+
 ## Check a boundary in an existing package
 
 Suppose a repository contains `tools/pyproject.toml` and an installed
@@ -197,6 +237,17 @@ repository, with this framework and its check dependencies available, run
 
 ```sh
 python -m framework.checks.package tools/src/toolbox toolbox.api toolbox.engine
+```
+
+If the application has a runtime-only framework, run the checker from
+the same parent directory using the **tool checkout** and its environment.
+In a POSIX shell, `-P` keeps the local framework off the front of the
+module search path.
+
+```sh
+tools=/absolute/path/to/ckeletin-py
+PYTHONPATH="$tools" "$tools/.venv/bin/python" -P -m framework.checks.package \
+  tools/src/toolbox toolbox.api toolbox.engine
 ```
 
 The first argument selects a regular package directory with `__init__.py`.
