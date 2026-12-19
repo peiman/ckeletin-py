@@ -157,6 +157,39 @@ failure. Errors without additional details use `details: null`.
 
 If replacement is interrupted, confirm the updater has stopped. Save the worktree and index, including any `.ckeletin-update-*` directory. When the old import record is still present, move the partial `framework/` aside and move the matching `previous/` backup back to `framework/`. If the record changed too, restore both paths from the last reviewed commit after preserving any edits. Keep unrelated staged files and drafts. Run `python -m app check` and a familiar command before retrying.
 
+## Check a boundary in an existing package
+
+Suppose a repository contains `tools/pyproject.toml` and an installed
+package in `tools/src/toolbox/`. You want to know whether its public
+`api` module depends on a private `engine` module. From the parent
+repository, with this framework and its check dependencies available, run
+
+```sh
+python -m framework.checks.package tools/src/toolbox toolbox.api toolbox.engine
+```
+
+The first argument selects a regular package directory with `__init__.py`.
+The other two arguments name disjoint modules or subpackages in it. The
+checker inventories owned `.py` files and checks a temporary copy with
+Grimp, the graph library used by Import Linter. It does not import the
+selected package. A nested Python project, virtual environment or Git
+checkout inside the package stays outside the graph. Explicit selection
+can cross a Python project manifest. It cannot cross a Git checkout or
+follow a directory link.
+
+| Exit | JSON result |
+| --- | --- |
+| 0 | Checked modules and a null `forbidden_chain` |
+| 1 | Checked modules and a direct or indirect import path from public to private |
+| 2 | An error such as a missing endpoint or an incomplete inventory |
+
+Check the returned inventory against the modules you intended to cover.
+Try reversing a dependency in a disposable copy before relying on the
+result. This optional developer check covers static imports within one
+package. Dynamic imports and dependencies through other packages are
+outside its scope. The scaffold's `python -m app check` continues to
+enforce the layout below.
+
 ## Layout
 
 - `app/__main__.py` is the entry.

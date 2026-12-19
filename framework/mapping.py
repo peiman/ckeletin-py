@@ -253,10 +253,13 @@ CLAIMS: dict[str, dict] = {
     ),
     "CKSPEC-ENF-011": claim(
         "script",
-        "framework/walk.py::python_files prunes Git checkouts and independent Python projects. Import lint and coverage use a filtered copy when needed.",
+        "framework/walk.py::python_files prunes Git checkouts and independent Python projects. Import lint and coverage use a filtered copy when needed. The optional named package check compares the owned source inventory with the import graph.",
         "The fixtures exercise owned and nested sources and tests. Other tools and unmarked copies remain unverified.",
-        ["framework/walk.py::python_files", "framework/checks/gate.py::coverage_failures"],
-        ["tests/test_walk.py::WalkTest.test_only_project_sources_are_walked",
+        ["framework/walk.py::python_files", "framework/checks/gate.py::coverage_failures",
+         "framework/checks/package.py::inspect_package"],
+        ["tests/test_package.py::PackageTest.test_only_owned_modules_and_real_dependencies",
+         "tests/test_package.py::PackageTest.test_cannot_select_an_independent_checkout_or_escape",
+         "tests/test_walk.py::WalkTest.test_only_project_sources_are_walked",
          "tests/test_walk.py::WalkTest.test_coverage_collects_only_owned_sources_and_tests"],
     ),
     "CKSPEC-OUT-001": claim(
