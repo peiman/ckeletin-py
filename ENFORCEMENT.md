@@ -9,7 +9,7 @@ A rung below compile-time is recorded here. The requirement itself is unchanged.
 | --- | --- | --- | --- |
 | CKSPEC-AGENT-001 | declared | script | The checker can require the file and its section labels. It cannot judge whether the prose is true. |
 | CKSPEC-AGENT-002 | declared | script | A provider instruction on the same line as CLAUDE.md is skipped with the cross-reference. That residual is reviewed, not hidden. |
-| CKSPEC-AGENT-003 | declared | script | The checker sees the reference. It does not score whether a provider file repeats a rule in different words. |
+| CKSPEC-AGENT-003 | declared | script | Other citation formats, provider guidance and duplicated content need review. |
 | CKSPEC-AGENT-004 | declared | script | Section labels are checked. Completeness of every command description is editorial. |
 | CKSPEC-AGENT-005 | declared | script | The absence of a second interface is an analysis of the tree. A new transport would be a new module, which this check does not forbid by name. |
 | CKSPEC-AGENT-006 | declared | test | The catalog is a runtime registry. Registration completeness is a test, which is the strongest check this layout has. |
