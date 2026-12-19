@@ -7,6 +7,7 @@ does not rewrite paths.
 
 from __future__ import annotations
 
+import re
 import shutil
 import subprocess
 import sys
@@ -17,6 +18,10 @@ from pathlib import Path
 
 REWRITTEN_NAMES: frozenset[str] = frozenset()
 IMPORTED = ".ckeletin-imported"
+# Immutable file set. A changed set needs its own record format so that an
+# older installation can still be compared with exactly what it imported.
+_RUNTIME_PREFIX = "runtime-v1:"
+_RUNTIME_FILES = ("VERSION", "__init__.py", "buildinfo.py", "config.py", "output.py", "project.py")
 
 
 def _files(root: Path) -> dict[str, bytes]:
@@ -47,6 +52,7 @@ class _Preview:
     gates: list[_Gate]
     inputs: list[str]
     repository_inputs: list[str]
+    installation: str = ""
 
 
 def _gate(entry: dict) -> _Gate:
@@ -78,7 +84,7 @@ def _consumer(project: Path) -> _Preview:
         default = _Gate("app", ["--output", "json", "catalog"])
         return _Preview("app", [default] if (project / "app/__main__.py").is_file() else [], [], [])
 
-    allowed = {"source", "module", "args", "inputs", "gates", "repository_inputs"}
+    allowed = {"source", "module", "args", "inputs", "gates", "repository_inputs", "installation"}
     if not isinstance(entry, dict) or set(entry) - allowed:
         raise ValueError("unexpected compatibility settings")
     source = entry.get("source")
@@ -98,7 +104,10 @@ def _consumer(project: Path) -> _Preview:
     siblings = _inputs(entry.get("repository_inputs", []), {project.name.casefold(), "__pycache__"})
     if siblings and not any(gate.cwd == "repository" for gate in gates):
         raise ValueError("repository_inputs require a repository gate")
-    return _Preview(source, gates, inputs, siblings)
+    installation = entry.get("installation", "")
+    if "installation" in entry and installation not in ("runtime", "full"):
+        raise ValueError("installation must be runtime or full")
+    return _Preview(source, gates, inputs, siblings, installation)
 
 
 def _copy_input(path: Path, dest: Path) -> None:
@@ -123,7 +132,12 @@ def replace_framework(
     upstream = upstream.resolve()
     dest = project / "framework"
     try:
-        source = _consumer(project).source
+        plan = _consumer(project)
+        if revision is None:
+            pin = project / IMPORTED
+            if plan.installation or (pin.is_file() and pin.read_text(encoding="utf-8").startswith(_RUNTIME_PREFIX)):
+                raise ValueError("use perform for a managed installation")
+        source = plan.source
     except (OSError, ValueError) as error:
         print(f"invalid compatibility settings: {error}", file=sys.stderr)
         return 1
@@ -216,13 +230,21 @@ def _version_of(tree: Path) -> str:
 
 
 def _extract(repo: Path, ref: str, dest: Path) -> str | None:
+    runtime = ref.startswith(_RUNTIME_PREFIX)
+    paths = ["framework"]
+    if runtime:
+        ref = ref.removeprefix(_RUNTIME_PREFIX)
+        if not re.fullmatch(r"[a-f0-9]{40}(?:[a-f0-9]{24})?", ref):
+            return "invalid runtime revision"
+        paths = [f"framework/{name}" for name in _RUNTIME_FILES]
     raw = subprocess.run(
-        ["git", "-C", str(repo), "archive", ref, "framework"],
+        ["git", "-C", str(repo), "archive", ref, *paths],
         capture_output=True,
         check=False,
     )
     if raw.returncode != 0:
-        return raw.stderr.decode(errors="replace").strip() or f"cannot read {ref}"
+        detail = raw.stderr.decode(errors="replace").strip() or f"cannot read {ref}"
+        return f"cannot extract runtime: {detail}" if runtime else detail
     dest.mkdir(parents=True)
     untar = subprocess.run(
         ["tar", "-x", "-C", str(dest)],
@@ -232,6 +254,11 @@ def _extract(repo: Path, ref: str, dest: Path) -> str | None:
     )
     if untar.returncode != 0 or not (dest / "framework").is_dir():
         return "upstream framework tree is missing"
+    if runtime:
+        tree = dest / "framework"
+        if (tree.is_symlink() or {p.name for p in tree.iterdir()} != set(_RUNTIME_FILES)
+                or any(p.is_symlink() or not p.is_file() for p in tree.iterdir())):
+            return "invalid runtime file set"
     return None
 
 
@@ -317,11 +344,22 @@ def perform(
             "stopped: committed local framework difference",
         )
 
+    try:
+        plan = _consumer(project)
+        if recorded.startswith(_RUNTIME_PREFIX) and not plan.installation:
+            raise ValueError("choose installation explicitly to update a runtime")
+    except (OSError, ValueError) as exc:
+        return UpdateResult(before, before, False, True, False, difference, f"invalid compatibility settings: {exc}")
+
     target = ref or "HEAD"
     resolved = _git(upstream_repo, "rev-parse", "--verify", "--end-of-options", f"{target}^{{commit}}")
     if resolved.returncode:
         return UpdateResult(before, before, False, True, False, difference, f"unknown ref: {target}")
     revision = resolved.stdout.strip()
+    if plan.installation == "runtime":
+        revision = _RUNTIME_PREFIX + revision
+    installed = "runtime" if recorded.startswith(_RUNTIME_PREFIX) else "full"
+    scope = f"; installation: {installed} -> {plan.installation}" if plan.installation else ""
     if (
         not dry_run
         and not compatibility
@@ -330,7 +368,7 @@ def perform(
         and pin.is_file()
         and pin.read_text(encoding="utf-8").strip() == revision
     ):
-        return UpdateResult(before, before, False, False, False, "", "already up to date")
+        return UpdateResult(before, before, False, False, False, "", "already up to date" + scope)
     with tempfile.TemporaryDirectory() as scratch:
         preview = Path(scratch) / "project"
         error = _extract(upstream_repo, revision, preview)
@@ -339,12 +377,11 @@ def perform(
         candidate = preview / "framework"
         after = _version_of(candidate)
         if dry_run:
-            message = f"dry run: {before} -> {after}; nothing replaced"
+            message = f"dry run: {before} -> {after}; nothing replaced{scope}"
             if difference:
                 message += "; local difference"
             return UpdateResult(before, after, False, False, False, difference, message)
         try:
-            plan = _consumer(project)
             # Gates can create files. Only install the original extracted revision.
             with tempfile.TemporaryDirectory() as work:
                 copy = Path(work) / project.name
@@ -356,7 +393,7 @@ def perform(
         if error:
             return UpdateResult(before, after, False, True, False, difference, error)
         extra = len(plan.gates) - 1
-        scope = f"; {extra} additional gate{'s' if extra > 1 else ''} passed" if extra > 0 else ""
+        scope += f"; {extra} additional gate{'s' if extra > 1 else ''} passed" if extra > 0 else ""
         if compatibility:
             message = f"compatibility check: {before} -> {after}; project unchanged{scope}"
             if difference:

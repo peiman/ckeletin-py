@@ -351,7 +351,7 @@ CLAIMS: dict[str, dict] = {
     ),
     "CKSPEC-UPD-002": claim(
         "test",
-        "framework/update.py::perform replaces framework/ only. It reports the version before and after, stops on a local difference, and runs configured consumer gates on a disposable candidate before replacement.",
+        "framework/update.py::perform replaces framework/ only. It reports the version before and after, compares the recorded full or runtime installation before switching, stops on a local difference, and runs configured consumer gates on a disposable candidate before replacement.",
         "REWRITTEN_NAMES in framework/update.py is empty because this framework does not rewrite paths during an update.",
         ["framework/update.py::perform"],
         ["tests/test_update_flow.py::UpdateFlowTest.test_dry_run_shows_a_difference",
@@ -359,7 +359,9 @@ CLAIMS: dict[str, dict] = {
          "tests/test_update_flow.py::UpdateFlowTest.test_preview_uses_only_declared_inputs_from_working_copy",
          "tests/test_update_flow.py::UpdateFlowTest.test_preview_refuses_invalid_inputs_before_running_consumer",
          "tests/test_update_flow.py::UpdateFlowTest.test_repository_gate_blocks_preview_and_replacement",
-         "tests/test_update_flow.py::UpdateFlowTest.test_repository_inputs_are_bounded_by_the_checkout"],
+         "tests/test_update_flow.py::UpdateFlowTest.test_repository_inputs_are_bounded_by_the_checkout",
+         "tests/test_update_flow.py::UpdateFlowTest.test_runtime_update_keeps_checks_external_and_protects_the_installed_tree",
+         "tests/test_update_flow.py::UpdateFlowTest.test_runtime_checks_its_recorded_baseline_before_filtering_the_candidate"],
     ),
     "CKSPEC-UPD-003": claim(
         "test",
