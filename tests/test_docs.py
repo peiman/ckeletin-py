@@ -64,6 +64,31 @@ class DocsTest(unittest.TestCase):
             (root / "AGENTS.md").write_text(text, encoding="utf-8")
             self.assertEqual(find_agent_violations(root), [])
 
+    def test_broken_provider_pointers(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "AGENTS.md").write_text(GOOD_AGENTS)
+            for text, valid in (
+                ("[AGENTS.md](https://example.org/project/AGENTS.md)", True),
+                ("@AGENTS.md\n\n```\n[AGENTS.md](retired.md)\n```", True),
+                ("[Guide](AGENTS.md)\n<!-- [AGENTS.md](retired.md) -->", True),
+                ("[Guide](./AGENTS.md#commands)", True),
+                ("[AGENTS.md](old.md)", False),
+                ("@AGENTS.md\n[AGENTS.md](old.md)", False),
+                ("[AGENTS.md][x]\n\n[x]: old.md", False),
+                ('[Guide][x]\n\n[x]: <AGENTS.md> "Guide"', True),
+                ("@AGENTS.md", True),
+            ):
+                with self.subTest(text=text):
+                    (root / "CLAUDE.md").write_text(text)
+                    self.assertEqual(not find_agent_violations(root), valid)
+            (root / ".github").mkdir()
+            nested = root / ".github/copilot-instructions.md"
+            nested.write_text("[AGENTS.md](AGENTS.md)")
+            self.assertTrue(find_agent_violations(root))
+            nested.write_text("[Guide](../AGENTS.md)")
+            self.assertEqual(find_agent_violations(root), [])
+
     def test_provider_file_must_reference_the_guide(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

@@ -40,10 +40,11 @@ CLAIMS: dict[str, dict] = {
     ),
     "CKSPEC-AGENT-003": claim(
         "script",
-        "CLAUDE.md points at AGENTS.md and does not restate the rules. framework/checks/agents.py::find_agent_violations checks the reference.",
-        "The checker sees the reference. It does not score whether a provider file repeats a rule in different words.",
+        "framework/checks/agents.py::find_agent_violations checks provider guide links and imports against the root AGENTS.md.",
+        "Other citation formats, provider guidance and duplicated content need review.",
         ["framework/checks/agents.py::find_agent_violations"],
-        ["tests/test_docs.py::DocsTest.test_provider_file_must_reference_the_guide"],
+        ["tests/test_docs.py::DocsTest.test_provider_file_must_reference_the_guide",
+         "tests/test_docs.py::DocsTest.test_broken_provider_pointers"],
     ),
     "CKSPEC-AGENT-004": claim(
         "script",
