@@ -7,7 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Projects with a named package can choose a source directory and a module to run during framework update previews.
+
 ### Fixed
+
+- A missing consumer stops the update cleanly. The preview ignores inherited `PYTHONPATH` and checks where the selected entry point loads from.
 
 - The source release workflow requires a current spec, a matching version tag and a successful reference check. A derived project's no-op cannot authorize publication.
 

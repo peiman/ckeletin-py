@@ -11,6 +11,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -33,13 +34,38 @@ def _files(root: Path) -> dict[str, bytes]:
     return found
 
 
+def _consumer(project: Path) -> tuple[str, str | None, list[str]]:
+    """One project-owned source directory and a module invocation for the preview."""
+    config = project / "ckeletin-project.toml"
+    settings = tomllib.loads(config.read_text(encoding="utf-8")) if config.is_file() else {}
+    entry = settings.get("compatibility")
+    if entry is None:
+        source = "app"
+        module = "app" if (project / source / "__main__.py").is_file() else None
+        args = ["--output", "json", "catalog"]
+    else:
+        if not isinstance(entry, dict) or set(entry) - {"source", "module", "args"}:
+            raise ValueError("expected source, module and optional args")
+        source, module, args = entry.get("source"), entry.get("module"), entry.get("args", [])
+        if (not isinstance(source, str) or not source.isidentifier() or source == "framework"
+                or not isinstance(module, str) or not all(part.isidentifier() for part in module.split("."))
+                or not isinstance(args, list) or not all(isinstance(arg, str) for arg in args)):
+            raise ValueError("invalid source, module or args")
+    return source, module, args
+
+
 def replace_framework(
     project: Path, upstream: Path, *, quiet: bool = False, revision: str | None = None
 ) -> int:
     project = project.resolve()
     upstream = upstream.resolve()
     dest = project / "framework"
-    app = project / "app"
+    try:
+        source, _, _ = _consumer(project)
+    except (OSError, ValueError) as error:
+        print(f"invalid compatibility settings: {error}", file=sys.stderr)
+        return 1
+    app = project / source
     if not dest.is_dir():
         print("framework tree is missing", file=sys.stderr)
         return 1
@@ -273,21 +299,55 @@ def perform(
     return UpdateResult(before, after, True, False, discarded, difference, message)
 
 
+# -I ignores PYTHONPATH and user site packages. Keep installed dependencies,
+# but require the selected entry point to resolve inside the disposable copy.
+_RUN_PREVIEW = """
+import importlib.util, pathlib, runpy, sys
+root = pathlib.Path.cwd()
+source, module = sys.argv[1:3]
+sys.path.insert(0, str(root))
+if source != "app":
+    sys.path.insert(1, str(root / source))
+spec = importlib.util.find_spec(module)
+if spec and spec.submodule_search_locations is not None:
+    module += ".__main__"
+    spec = importlib.util.find_spec(module)
+if not spec or not spec.origin or not pathlib.Path(spec.origin).resolve().is_relative_to(root / source):
+    raise SystemExit("entry point outside preview source: " + module)
+sys.argv = [module, *sys.argv[3:]]
+runpy.run_module(module, run_name="__main__", alter_sys=True)
+"""
+
+
 def _check_candidate(project: Path, preview: Path) -> str | None:
     """Compile the consumer against the candidate and exercise its entry point."""
-    shutil.copytree(project / "app", preview / "app", ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
-    for name in ("ckeletin-project.toml", "VERSION"):
-        if (project / name).is_file():
-            shutil.copyfile(project / name, preview / name)
-    commands = [["compileall", "-q", "app", "framework"]]
-    if (preview / "app" / "__main__.py").is_file():
-        commands.append(["app", "--output", "json", "catalog"])
-    for args in commands:
-        result = subprocess.run(
-            [sys.executable, "-m", *args], cwd=preview, capture_output=True, text=True, check=False,
-        )
-        if result.returncode:
-            return "compatibility check failed: " + (result.stderr or result.stdout).strip()
+    try:
+        source, module, args = _consumer(project)
+        tree = project / source
+        if not tree.is_dir() or tree.is_symlink() or any(p.is_symlink() for p in tree.rglob("*")):
+            return f"compatibility check failed: missing or linked source in {source}"
+        if module:
+            parts = module.split(".")
+            if parts[0] == source:
+                parts = parts[1:]
+            entry = tree.joinpath(*parts)
+            if not ((entry / "__main__.py").is_file() or (parts and entry.with_suffix(".py").is_file())):
+                return f"compatibility check failed: missing module {module} in {source}"
+        shutil.copytree(tree, preview / source, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+        for name in ("ckeletin-project.toml", "VERSION"):
+            if (project / name).is_file():
+                shutil.copyfile(project / name, preview / name)
+        commands = [["-m", "compileall", "-q", source, "framework"]]
+        if module:
+            commands.append(["-c", _RUN_PREVIEW, source, module, *args])
+        for command in commands:
+            result = subprocess.run(
+                [sys.executable, "-I", *command], cwd=preview, capture_output=True, text=True, check=False,
+            )
+            if result.returncode:
+                return "compatibility check failed: " + (result.stderr or result.stdout).strip()
+    except (OSError, ValueError) as error:
+        return f"compatibility check failed: {error}"
     return None
 
 
