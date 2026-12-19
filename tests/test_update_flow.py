@@ -9,7 +9,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from framework.update import REWRITTEN_NAMES, perform, replace_framework, tree_diff
+from framework.update import REWRITTEN_NAMES, _check_candidate, perform, replace_framework, tree_diff
 from tests.support import commit_all, git_init
 
 
@@ -88,6 +88,83 @@ class UpdateFlowTest(unittest.TestCase):
             self.assertEqual(entry.read_text(), content)
             self.assertFalse((project / "app").exists())
             self.assertEqual((project / "framework/marker.py").read_text(), "new\n")
+
+    def test_preview_uses_only_declared_inputs_from_working_copy(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            project, upstream = base_pair(Path(tmp))
+            shutil.rmtree(project / "app")
+            source = project / "src"
+            source.mkdir()
+            service = upstream / "framework/documents.py"
+            service.write_text("def read(page): return page.read_bytes()\n")
+            commit_all(upstream, "Add a document reader to the candidate")
+            (source / "check_docs.py").write_text(
+                "from framework.documents import read\n"
+                "from pathlib import Path\n"
+                "assert Path('framework/VERSION').read_text().strip() == '0.2.0'\n"
+                "assert not Path('private.txt').exists()\n"
+                "page = Path('docs/pages/index.md')\n"
+                "if read(page) != Path('Release notes.md').read_bytes():\n"
+                "    raise SystemExit('outdated index')\n"
+                "page.write_bytes(b'changed in preview')\n"
+            )
+            (project / "ckeletin-project.toml").write_text(
+                '[compatibility]\nsource = "src"\nmodule = "check_docs"\n'
+                'inputs = ["docs", "Release notes.md"]\n'
+            )
+            (project / "private.txt").touch()
+            page = project / "docs/pages/index.md"
+            page.parent.mkdir(parents=True)
+            page.write_bytes(b"old")
+            (project / "Release notes.md").write_bytes(b"current")
+            commit_all(project, "Add consumer documents")
+            refused = perform(project, upstream)
+            self.assertTrue(refused.stopped)
+            self.assertIn("outdated index", refused.message)
+            self.assertEqual(page.read_bytes(), b"old")
+            page.write_bytes(b"current")
+            checked = perform(project, upstream, compatibility=True)
+            self.assertFalse(checked.stopped, checked.message)
+            self.assertEqual((project / "framework/VERSION").read_text().strip(), "0.1.0")
+            self.assertEqual(page.read_bytes(), b"current")
+            # A syntactically valid candidate can still fail during the chosen command.
+            healthy = service.read_bytes()
+            service.write_text("def read(page): raise RuntimeError('reader unavailable')\n")
+            commit_all(upstream, "Break the reader at runtime")
+            broken = perform(project, upstream)
+            self.assertTrue(broken.stopped)
+            self.assertIn("reader unavailable", broken.message)
+            self.assertEqual((project / "framework/VERSION").read_text().strip(), "0.1.0")
+            service.write_bytes(healthy)
+            commit_all(upstream, "Restore the reader")
+            applied = perform(project, upstream)
+            self.assertTrue(applied.kept, applied.message)
+            self.assertEqual(page.read_bytes(), b"current")
+            self.assertEqual((project / "framework/VERSION").read_text().strip(), "0.2.0")
+
+    def test_preview_refuses_invalid_inputs_before_running_consumer(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            project, upstream = base_pair(Path(tmp))
+            (project / "app/__main__.py").write_text("raise SystemExit('unexpected invocation')\n")
+            docs = project / "docs"
+            docs.mkdir()
+            (docs / "page").symlink_to(project / "app/keep.py")
+            (project / "nested/.git").mkdir(parents=True)
+            (project / "alias").symlink_to(docs, target_is_directory=True)
+            for value in ('"app"', '[1]', '[""]', '[".."]', '["../up"]', '["/tmp"]', '["C:/tmp"]',
+                          '[".git"]', '["app"]', '["framework"]', '["VERSION"]', '["ckeletin-project.toml"]',
+                          '["nested"]', '["docs", "Docs"]', '["missing"]', '["alias"]', '["docs"]', '["docs/page"]'):
+                with self.subTest(value=value):
+                    (project / "ckeletin-project.toml").write_text(
+                        '[compatibility]\nsource = "app"\nmodule = "app"\ninputs = ' + value
+                    )
+                    with tempfile.TemporaryDirectory() as preview:
+                        error = _check_candidate(project, Path(preview))
+                    self.assertIsNotNone(error)
+                    self.assertIn("input", error)
+                    self.assertNotIn("unexpected invocation", error)
+                    self.assertEqual((project / "framework/VERSION").read_text().strip(), "0.1.0")
+                    self.assertFalse((project / ".ckeletin-imported").exists())
 
     def test_missing_or_invalid_consumer_stops_without_replacement(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

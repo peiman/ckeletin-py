@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Update previews can include selected project files and directories from the working copy with `compatibility.inputs`.
+
 - Projects with a named package can choose a source directory and a module to run during framework update previews.
 
 ### Fixed

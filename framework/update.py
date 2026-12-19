@@ -34,24 +34,49 @@ def _files(root: Path) -> dict[str, bytes]:
     return found
 
 
-def _consumer(project: Path) -> tuple[str, str | None, list[str]]:
+def _consumer(project: Path) -> tuple[str, str | None, list[str], list[str]]:
     """One project-owned source directory and a module invocation for the preview."""
     config = project / "ckeletin-project.toml"
     settings = tomllib.loads(config.read_text(encoding="utf-8")) if config.is_file() else {}
     entry = settings.get("compatibility")
+    inputs: list[str] = []
     if entry is None:
         source = "app"
         module = "app" if (project / source / "__main__.py").is_file() else None
         args = ["--output", "json", "catalog"]
     else:
-        if not isinstance(entry, dict) or set(entry) - {"source", "module", "args"}:
-            raise ValueError("expected source, module and optional args")
+        if not isinstance(entry, dict) or set(entry) - {"source", "module", "args", "inputs"}:
+            raise ValueError("expected source, module and optional args and inputs")
         source, module, args = entry.get("source"), entry.get("module"), entry.get("args", [])
         if (not isinstance(source, str) or not source.isidentifier() or source == "framework"
                 or not isinstance(module, str) or not all(part.isidentifier() for part in module.split("."))
                 or not isinstance(args, list) or not all(isinstance(arg, str) for arg in args)):
             raise ValueError("invalid source, module or args")
-    return source, module, args
+        inputs = entry.get("inputs", [])
+        if not isinstance(inputs, list):
+            raise ValueError("inputs must be a list of top-level names")
+        reserved = {source.casefold(), "framework", "version", "ckeletin-project.toml", "__pycache__"}
+        for name in inputs:
+            if (not isinstance(name, str) or not name or name.startswith(".")
+                    or any(char in name for char in "/\\:\0") or name.casefold() in reserved):
+                raise ValueError(f"invalid or repeated preview input: {name!r}")
+            reserved.add(name.casefold())
+    return source, module, args, inputs
+
+
+def _copy_input(path: Path, dest: Path) -> None:
+    """Copy only ordinary files and directories, without following links."""
+    linked = path.is_symlink() or (sys.version_info >= (3, 12) and path.is_junction())
+    if linked or path.name.casefold() == ".git":
+        raise ValueError(f"linked or nested repository input: {path}")
+    if path.is_file():
+        shutil.copyfile(path, dest)
+    elif path.is_dir():
+        dest.mkdir()
+        for child in path.iterdir():
+            _copy_input(child, dest / child.name)
+    else:
+        raise ValueError(f"missing or unsupported preview input: {path}")
 
 
 def replace_framework(
@@ -61,7 +86,7 @@ def replace_framework(
     upstream = upstream.resolve()
     dest = project / "framework"
     try:
-        source, _, _ = _consumer(project)
+        source, _, _, _ = _consumer(project)
     except (OSError, ValueError) as error:
         print(f"invalid compatibility settings: {error}", file=sys.stderr)
         return 1
@@ -322,7 +347,7 @@ runpy.run_module(module, run_name="__main__", alter_sys=True)
 def _check_candidate(project: Path, preview: Path) -> str | None:
     """Compile the consumer against the candidate and exercise its entry point."""
     try:
-        source, module, args = _consumer(project)
+        source, module, args, inputs = _consumer(project)
         tree = project / source
         if not tree.is_dir() or tree.is_symlink() or any(p.is_symlink() for p in tree.rglob("*")):
             return f"compatibility check failed: missing or linked source in {source}"
@@ -337,6 +362,8 @@ def _check_candidate(project: Path, preview: Path) -> str | None:
         for name in ("ckeletin-project.toml", "VERSION"):
             if (project / name).is_file():
                 shutil.copyfile(project / name, preview / name)
+        for name in inputs:
+            _copy_input(project / name, preview / name)
         commands = [["-m", "compileall", "-q", source, "framework"]]
         if module:
             commands.append(["-c", _RUN_PREVIEW, source, module, *args])
