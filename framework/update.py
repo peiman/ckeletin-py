@@ -34,34 +34,71 @@ def _files(root: Path) -> dict[str, bytes]:
     return found
 
 
-def _consumer(project: Path) -> tuple[str, str | None, list[str], list[str]]:
-    """One project-owned source directory and a module invocation for the preview."""
+@dataclass(frozen=True)
+class _Gate:
+    module: str
+    args: list[str]
+    cwd: str = "project"
+
+
+@dataclass(frozen=True)
+class _Preview:
+    source: str
+    gates: list[_Gate]
+    inputs: list[str]
+    repository_inputs: list[str]
+
+
+def _gate(entry: dict) -> _Gate:
+    module, args, cwd = entry.get("module"), entry.get("args", []), entry.get("cwd", "project")
+    if (not isinstance(module, str) or not all(part.isidentifier() for part in module.split("."))
+            or not isinstance(args, list) or not all(isinstance(arg, str) and "\0" not in arg for arg in args)
+            or cwd not in ("project", "repository")):
+        raise ValueError("invalid module, args or cwd")
+    return _Gate(module, args, cwd)
+
+
+def _inputs(names: list, reserved: set[str]) -> list[str]:
+    if not isinstance(names, list):
+        raise ValueError("inputs must be a list of top-level names")
+    for name in names:
+        if (not isinstance(name, str) or not name or name.startswith(".")
+                or any(char in name for char in "/\\:\0") or name.casefold() in reserved):
+            raise ValueError(f"invalid or repeated preview input: {name!r}")
+        reserved.add(name.casefold())
+    return names
+
+
+def _consumer(project: Path) -> _Preview:
+    """Read the consumer's gates and their working inputs, never the candidate's."""
     config = project / "ckeletin-project.toml"
     settings = tomllib.loads(config.read_text(encoding="utf-8")) if config.is_file() else {}
     entry = settings.get("compatibility")
-    inputs: list[str] = []
     if entry is None:
-        source = "app"
-        module = "app" if (project / source / "__main__.py").is_file() else None
-        args = ["--output", "json", "catalog"]
-    else:
-        if not isinstance(entry, dict) or set(entry) - {"source", "module", "args", "inputs"}:
-            raise ValueError("expected source, module and optional args and inputs")
-        source, module, args = entry.get("source"), entry.get("module"), entry.get("args", [])
-        if (not isinstance(source, str) or not source.isidentifier() or source == "framework"
-                or not isinstance(module, str) or not all(part.isidentifier() for part in module.split("."))
-                or not isinstance(args, list) or not all(isinstance(arg, str) for arg in args)):
-            raise ValueError("invalid source, module or args")
-        inputs = entry.get("inputs", [])
-        if not isinstance(inputs, list):
-            raise ValueError("inputs must be a list of top-level names")
-        reserved = {source.casefold(), "framework", "version", "ckeletin-project.toml", "__pycache__"}
-        for name in inputs:
-            if (not isinstance(name, str) or not name or name.startswith(".")
-                    or any(char in name for char in "/\\:\0") or name.casefold() in reserved):
-                raise ValueError(f"invalid or repeated preview input: {name!r}")
-            reserved.add(name.casefold())
-    return source, module, args, inputs
+        default = _Gate("app", ["--output", "json", "catalog"])
+        return _Preview("app", [default] if (project / "app/__main__.py").is_file() else [], [], [])
+
+    allowed = {"source", "module", "args", "inputs", "gates", "repository_inputs"}
+    if not isinstance(entry, dict) or set(entry) - allowed:
+        raise ValueError("unexpected compatibility settings")
+    source = entry.get("source")
+    if not isinstance(source, str) or not source.isidentifier() or source.casefold() in ("framework", "__pycache__"):
+        raise ValueError("invalid source")
+    gates = [_gate(entry)]
+    extra = entry.get("gates", [])
+    if not isinstance(extra, list):
+        raise ValueError("expected a list of gates")
+    for gate in extra:
+        if not isinstance(gate, dict) or set(gate) - {"module", "args", "cwd"}:
+            raise ValueError("unexpected gate settings")
+        gates.append(_gate(gate))
+    inputs = _inputs(entry.get("inputs", []), {
+        source.casefold(), "framework", "version", "ckeletin-project.toml", "__pycache__",
+    })
+    siblings = _inputs(entry.get("repository_inputs", []), {project.name.casefold(), "__pycache__"})
+    if siblings and not any(gate.cwd == "repository" for gate in gates):
+        raise ValueError("repository_inputs require a repository gate")
+    return _Preview(source, gates, inputs, siblings)
 
 
 def _copy_input(path: Path, dest: Path) -> None:
@@ -86,7 +123,7 @@ def replace_framework(
     upstream = upstream.resolve()
     dest = project / "framework"
     try:
-        source, _, _, _ = _consumer(project)
+        source = _consumer(project).source
     except (OSError, ValueError) as error:
         print(f"invalid compatibility settings: {error}", file=sys.stderr)
         return 1
@@ -306,18 +343,29 @@ def perform(
             if difference:
                 message += "; local difference"
             return UpdateResult(before, after, False, False, False, difference, message)
-        error = _check_candidate(project, preview)
+        try:
+            plan = _consumer(project)
+            # Gates can create files. Only install the original extracted revision.
+            with tempfile.TemporaryDirectory() as work:
+                copy = Path(work) / project.name
+                copy.mkdir()
+                _copy_input(candidate, copy / "framework")
+                error = _check_candidate(project, copy, plan)
+        except (OSError, ValueError) as exc:
+            error = f"compatibility check failed: {exc}"
         if error:
             return UpdateResult(before, after, False, True, False, difference, error)
+        extra = len(plan.gates) - 1
+        scope = f"; {extra} additional gate{'s' if extra > 1 else ''} passed" if extra > 0 else ""
         if compatibility:
-            message = f"compatibility check: {before} -> {after}; project unchanged"
+            message = f"compatibility check: {before} -> {after}; project unchanged{scope}"
             if difference:
                 message += "; local difference preserved"
             return UpdateResult(before, after, False, False, False, difference, message)
         if replace_framework(project, candidate, quiet=True, revision=revision):
             return UpdateResult(before, before, False, True, False, difference, "framework replace failed")
 
-    message = f"framework replaced: {before} -> {after}"
+    message = f"framework replaced: {before} -> {after}{scope}"
     discarded = bool(difference and discard)
     if discarded:
         message += "; discarded a committed local difference"
@@ -328,8 +376,8 @@ def perform(
 # but require the selected entry point to resolve inside the disposable copy.
 _RUN_PREVIEW = """
 import importlib.util, pathlib, runpy, sys
-root = pathlib.Path.cwd()
-source, module = sys.argv[1:3]
+root = pathlib.Path(sys.argv[1]).resolve()
+source, module = sys.argv[2:4]
 sys.path.insert(0, str(root))
 if source != "app":
     sys.path.insert(1, str(root / source))
@@ -339,40 +387,50 @@ if spec and spec.submodule_search_locations is not None:
     spec = importlib.util.find_spec(module)
 if not spec or not spec.origin or not pathlib.Path(spec.origin).resolve().is_relative_to(root / source):
     raise SystemExit("entry point outside preview source: " + module)
-sys.argv = [module, *sys.argv[3:]]
+sys.argv = [module, *sys.argv[4:]]
 runpy.run_module(module, run_name="__main__", alter_sys=True)
 """
 
 
-def _check_candidate(project: Path, preview: Path) -> str | None:
-    """Compile the consumer against the candidate and exercise its entry point."""
+def _check_candidate(project: Path, preview: Path, plan: _Preview | None = None) -> str | None:
+    """Check all entry points before running any gate in the disposable tree."""
     try:
-        source, module, args, inputs = _consumer(project)
+        plan = plan or _consumer(project)
+        source = plan.source
         tree = project / source
         if not tree.is_dir() or tree.is_symlink() or any(p.is_symlink() for p in tree.rglob("*")):
             return f"compatibility check failed: missing or linked source in {source}"
-        if module:
-            parts = module.split(".")
+        for gate in plan.gates:
+            parts = gate.module.split(".")
             if parts[0] == source:
                 parts = parts[1:]
             entry = tree.joinpath(*parts)
             if not ((entry / "__main__.py").is_file() or (parts and entry.with_suffix(".py").is_file())):
-                return f"compatibility check failed: missing module {module} in {source}"
+                return f"compatibility check failed: missing module {gate.module} in {source}"
+        if any(gate.cwd == "repository" for gate in plan.gates):
+            root = _git(project, "rev-parse", "--show-toplevel")
+            if root.returncode or Path(root.stdout.strip()).resolve() != project.parent:
+                raise ValueError("repository gate requires the project directly under the repository root")
+            for name in plan.repository_inputs:
+                _copy_input(project.parent / name, preview.parent / name)
         shutil.copytree(tree, preview / source, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
         for name in ("ckeletin-project.toml", "VERSION"):
             if (project / name).is_file():
-                shutil.copyfile(project / name, preview / name)
-        for name in inputs:
+                _copy_input(project / name, preview / name)
+        for name in plan.inputs:
             _copy_input(project / name, preview / name)
-        commands = [["-m", "compileall", "-q", source, "framework"]]
-        if module:
-            commands.append(["-c", _RUN_PREVIEW, source, module, *args])
-        for command in commands:
+        commands = [("compile", preview, ["-m", "compileall", "-q", source, "framework"])]
+        for index, gate in enumerate(plan.gates, 1):
+            cwd = preview.parent if gate.cwd == "repository" else preview
+            commands.append((f"gate {index} ({gate.module}, {gate.cwd})", cwd,
+                             ["-c", _RUN_PREVIEW, str(preview), source, gate.module, *gate.args]))
+        for label, cwd, command in commands:
             result = subprocess.run(
-                [sys.executable, "-I", *command], cwd=preview, capture_output=True, text=True, check=False,
+                [sys.executable, "-I", *command], cwd=cwd, capture_output=True, text=True, check=False,
             )
             if result.returncode:
-                return "compatibility check failed: " + (result.stderr or result.stdout).strip()
+                detail = (result.stderr or result.stdout).strip() or f"exit {result.returncode}"
+                return f"compatibility check failed: {label}: {detail}"
     except (OSError, ValueError) as error:
         return f"compatibility check failed: {error}"
     return None

@@ -138,6 +138,37 @@ hidden top-level names and paths with separators stop the update. Omit
 `inputs` for a source-only check. The project configuration and `VERSION`
 are copied automatically when present.
 
+To require more checks, add ordered `[[compatibility.gates]]` tables. For
+example, suppose the Git root contains `rules.yaml`, `library/` and your
+project `tool/`. In `tool/ckeletin-project.toml`:
+
+```toml
+[compatibility]
+source = "src"
+module = "toolbox.cli"
+args = ["catalog", "--check"]
+inputs = ["docs"]
+repository_inputs = ["rules.yaml", "library"]
+
+[[compatibility.gates]]
+module = "toolbox.cli"
+args = ["layers", "rules.yaml"]
+cwd = "repository"
+```
+
+The catalog runs in the temporary `tool/` directory. The second command
+runs one level up. It sees the copied rules and library beside `tool/`,
+including the candidate at `tool/framework/`. List every project input
+the check must inspect. Only declared siblings are copied. The same
+name and link restrictions apply to both input lists. Repository gates
+require a project directly below the Git root. For a project at the root,
+use `inputs` and leave `cwd` at its default, `"project"`.
+
+Each gate names a module in the same source tree. Gates run in separate
+Python processes sharing the temporary files. Both preview and replacement
+stop on the first failure. A dry run skips execution. Use read-only gates.
+Only the original extracted candidate is installed on success.
+
 A successful preview covers only the chosen invocation. Choose a command
 that actually uses the framework services you depend on. Run trusted code
 only. A temporary copy does not isolate a command from the rest of the
