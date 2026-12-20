@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import ast
 import json
+import os
 import re
 import sys
-import tomllib
+from dataclasses import dataclass
 from pathlib import Path
+from typing import Literal
 
 from framework.mapping import CLAIMS
 from framework.project import REFERENCE_NAME, is_reference, read_identity
@@ -194,17 +196,45 @@ def generate(root: Path, claims: dict[str, dict] | None = None) -> tuple[str, st
     return report, enforcement_text(claims), []
 
 
-def run_conform(root: Path) -> tuple[int, str]:
+@dataclass(frozen=True)
+class GateResult:
+    subject: str | None
+    outcome: Literal["checked", "skipped", "failed"]
+    code: int
+    message: str
+
+    def details(self) -> dict:
+        return {"subject": self.subject, "outcome": self.outcome}
+
+
+def evaluate(root: Path, command: Literal["conform", "release"]) -> GateResult:
+    """Resolve the subject once. Only an explicit consumer can skip the gate."""
     try:
         identity = read_identity(root)
-    except (tomllib.TOMLDecodeError, OSError) as exc:
-        return 0, f"conform subject: unknown; verified nothing; {exc}"
-    if not is_reference(root):
-        name = identity.name or "unknown"
-        return 0, (
-            f"conform subject: {name}; verified nothing; "
+    except (OSError, ValueError) as exc:
+        return GateResult(None, "failed", 1, f"{command} subject: unknown; verified nothing; {exc}")
+    name = identity.name
+    if identity.role == "derived" and name.strip():
+        required = os.environ.get("CKELETIN_REQUIRE_REFERENCE") == "1"
+        return GateResult(name, "skipped", int(required), (
+            f"{command} subject: {name}; verified nothing; "
             f"this repository is not the {REFERENCE_NAME} implementation"
-        )
+        ))
+    if identity.role != "implementation" or name != REFERENCE_NAME:
+        return GateResult(None, "failed", 1,
+                          f"{command} subject: unknown; verified nothing; check ckeletin-project.toml")
+    code, message = _check_declarations(root)
+    if command == "release":
+        message = f"release subject: {name}; " + (f"refused: {message}" if code else "conform passed")
+    return GateResult(name, "failed" if code else "checked", code, message)
+
+
+def run_conform(root: Path) -> tuple[int, str]:
+    result = evaluate(root, "conform")
+    return result.code, result.message
+
+
+def _check_declarations(root: Path) -> tuple[int, str]:
     report, audit, errors = generate(root)
     if errors:
         return 1, "conform refused: " + "; ".join(errors)
@@ -217,7 +247,7 @@ def run_conform(root: Path) -> tuple[int, str]:
     disk_audit = audit_path.read_text(encoding="utf-8") if audit_path.is_file() else ""
     if disk_report != report or disk_audit != audit:
         return 1, "conform drift: conformance-report.json or ENFORCEMENT.md does not match the mapping"
-    return 0, f"conform subject: {identity.name}; declaration checks passed. Execution and human review are recorded separately."
+    return 0, f"conform subject: {REFERENCE_NAME}; declaration checks passed. Execution and human review are recorded separately."
 
 
 def write_outputs(root: Path) -> list[str]:

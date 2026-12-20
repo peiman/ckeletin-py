@@ -20,7 +20,8 @@ def read_identity(root: Path) -> Identity:
     if not path.is_file():
         return Identity("", "")
     loaded = tomllib.loads(path.read_text(encoding="utf-8"))
-    return Identity(str(loaded.get("role", "")), str(loaded.get("name", "")))
+    role, name = loaded.get("role"), loaded.get("name")
+    return Identity(role if isinstance(role, str) else "", name if isinstance(name, str) else "")
 
 
 def is_reference(root: Path) -> bool:

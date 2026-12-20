@@ -3,18 +3,17 @@
 from __future__ import annotations
 
 from framework.config import Settings
-from framework.conform import run_conform
+from framework.conform import evaluate
 from framework.output import render
 
 
 def run(settings: Settings, ns=None) -> int:
-    code, message = run_conform(settings.root)
-    if code != 0:
-        return render(
-            command="conform",
-            data=None,
-            text="",
-            settings=settings,
-            error=("conform", message),
-        )
-    return render(command="conform", data={"message": message}, text=f"{message}\n", settings=settings)
+    result = evaluate(settings.root, "conform")
+    return render(
+        command="conform",
+        data={"message": result.message, **result.details()},
+        text=f"{result.message}\n",
+        settings=settings,
+        error=("conform", result.message) if result.code else None,
+        error_details=result.details() if result.code else None,
+    )

@@ -16,6 +16,26 @@ from tests.support import ROOT, copy_project, temporary_env
 
 
 class ConformTest(unittest.TestCase):
+    def test_require_reference_applies_to_both_gates(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for identity in ("", "invalid toml", 'role = "implementation"\nname = "typo"',
+                             'role = "derived"\nname = ""', 'role = "derived"\nname = 1',
+                             'role = "unknown"\nname = "demo"'):
+                (root / "ckeletin-project.toml").write_text(identity)
+                for gate in (run_conform, release_gate):
+                    with self.subTest(identity=identity, gate=gate.__name__):
+                        code, message = gate(root)
+                        self.assertNotEqual(code, 0)
+                        self.assertIn("verified nothing", message)
+            (root / "ckeletin-project.toml").write_text('role = "derived"\nname = "demo"')
+            for gate in (run_conform, release_gate):
+                with temporary_env(CKELETIN_REQUIRE_REFERENCE="1"):
+                    code, message = gate(root)
+                    self.assertNotEqual(code, 0)
+                    self.assertIn("verified nothing", message)
+                self.assertEqual(gate(root)[0], 0)
+
     def test_coverage_children_do_not_inherit_the_caller_audit_log(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
