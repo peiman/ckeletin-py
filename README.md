@@ -286,18 +286,46 @@ checkout inside the package stays outside the graph. Explicit selection
 can cross a Python project manifest. It cannot cross a Git checkout or
 follow a directory link.
 
-| Exit | JSON result |
-| --- | --- |
-| 0 | Checked modules and a null `forbidden_chain` |
-| 1 | Checked modules and a direct or indirect import path from public to private |
-| 2 | An error such as a missing endpoint or an incomplete inventory |
+### Check placement inside the package
 
-Check the returned inventory against the modules you intended to cover.
-Try reversing a dependency in a disposable copy before relying on the
-result. This optional developer check covers static imports within one
-package. Dynamic imports and dependencies through other packages are
-outside its scope. The scaffold's `python -m app check` continues to
-enforce the layout below.
+Suppose `toolbox/` contains the subpackages `api/` and `engine/` and a
+shared module `bridge.py`. From the parent repository, use the same
+external checker to enforce those three locations as well as the import rule.
+
+```sh
+PYTHONPATH="$tools" "$tools/.venv/bin/python" -P -m framework.checks.package \
+  tools/src/toolbox toolbox.api toolbox.engine --layout api engine bridge.py
+```
+
+List every direct child that should contain owned Python source. Use a
+directory name without a slash or an exact filename with its `.py` suffix.
+The selected package's `__init__.py` is required automatically. A directory
+counts only when the inventory includes source under it. A directory name
+allows descendants. It says nothing about their internal arrangement.
+
+| Exit | What the checker found |
+| --- | --- |
+| 0 | No forbidden path. Every requested location matched. |
+| 1 | A forbidden path, an unexpected source location, or both. |
+| 2 | Invalid input or incomplete evidence, such as a missing endpoint or declared source. |
+
+The JSON identifies the directory, endpoints, modules and `forbidden_chain`.
+Without `--layout`, `layout` is null and placement is unchecked. With it,
+compare `required`, `missing` and `unexpected`. For example, `api_extra/`
+with its own Python source is unexpected even when `api/` is allowed.
+A missing location takes precedence over a violation in the exit code.
+When the graph can be built, both findings remain visible.
+
+Choose the locations from the design you want to enforce. Generating them
+from the files present on each run would accept any new directory.
+In a disposable copy, add a misplaced file, then separately add an import
+from `api` through `bridge` to `engine`. Check the reported location and
+path, remove the changes and require a clean result.
+
+This checks one package and one static dependency rule. Other packages,
+dynamic imports and the rest of the repository remain outside the result.
+A successful check gives no project-wide conformance credit. The generated
+CLI still enforces the layout below with `python -m app check`.
 
 ## Layout
 

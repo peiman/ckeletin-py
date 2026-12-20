@@ -1,4 +1,4 @@
-"""Check one static public-to-private boundary in an existing Python package."""
+"""Check a static import boundary and optional layout in one existing package."""
 
 from __future__ import annotations
 
@@ -55,6 +55,13 @@ def inspect_package(
     root: Path, relative: str, public: str, private: str,
 ) -> tuple[list[str], tuple[str, ...] | None]:
     """Return the checked inventory and one forbidden path, including indirect imports."""
+    modules, chain, _ = _inspect(root, relative, public, private)
+    return modules, chain
+
+
+def _inspect(
+    root: Path, relative: str, public: str, private: str,
+) -> tuple[list[str], tuple[str, ...] | None, set[str]]:
     package = _select(root, relative)
     with tempfile.TemporaryDirectory() as work:
         target = Path(work)
@@ -76,20 +83,51 @@ def inspect_package(
             sys.path.remove(work)
         if graph.modules != expected:
             raise ValueError(f"module inventory mismatch: {sorted(expected ^ graph.modules)}")
-        return sorted(expected), graph.find_shortest_chain(public, private, as_packages=True)
+        # Only the inventoried sources were copied. A directory contributes
+        # its exact name, while a loose file retains its .py extension.
+        locations = {path.name for path in entry.parent.iterdir() if path != entry}
+        chain = graph.find_shortest_chain(public, private, as_packages=True)
+        return sorted(expected), chain, locations
+
+
+def _required(names: list[str]) -> set[str]:
+    required = set(names)
+    if not names or len(required) != len(names):
+        raise ValueError("--layout needs one or more distinct locations")
+    for name in names:
+        if name == "__init__.py" or not name.removesuffix(".py").isidentifier():
+            raise ValueError(f"expected a direct directory name or .py filename: {name}")
+    return required
 
 
 def main(args: list[str]) -> int:
-    if len(args) != 3:
-        print("usage: python -m framework.checks.package DIRECTORY PUBLIC PRIVATE", file=sys.stderr)
+    if len(args) < 3 or (len(args) > 3 and args[3] != "--layout"):
+        print("usage: python -m framework.checks.package DIRECTORY PUBLIC PRIVATE [--layout NAME ...]",
+              file=sys.stderr)
         return 2
+    directory, public, private = args[:3]
     try:
-        modules, chain = inspect_package(Path.cwd(), *args)
+        required = _required(args[4:]) if len(args) > 3 else None
+        modules, chain, actual = _inspect(Path.cwd(), directory, public, private)
     except (OSError, ValueError, GrimpException) as error:
         print(json.dumps({"error": str(error)}))
         return 2
-    print(json.dumps({"modules": modules, "forbidden_chain": chain}))
-    return 1 if chain else 0
+    result = {
+        "directory": directory, "public": public, "private": private,
+        "modules": modules, "forbidden_chain": chain, "layout": None,
+    }
+    code = 1 if chain else 0
+    if required is not None:
+        missing = sorted(required - actual)
+        unexpected = sorted(actual - required)
+        result["layout"] = {"required": sorted(required), "missing": missing, "unexpected": unexpected}
+        if missing:
+            result["error"] = "missing declared sources: " + ", ".join(missing)
+            code = 2
+        elif unexpected:
+            code = 1
+    print(json.dumps(result))
+    return code
 
 
 if __name__ == "__main__":
