@@ -186,6 +186,20 @@ In JSON mode, `check` reports the comparison with the default branch of
 read those fields from `error.details`. The top-level `data` stays null on
 failure. Errors without additional details use `details: null`.
 
+In `data.framework_update`, `update_available` compares versions.
+`upstream_revision` identifies the Git commit used to read the upstream
+version. Two commits can carry the same version. A reason of `current`
+means there is no newer version. A comparison without a Git revision
+reports `upstream_revision` as null. Both commands also show
+`recorded_revision` when they read a full commit ID from the previous
+import record. Local edits can still exist at that revision.
+
+The update command resolves
+its target separately. Check `target_revision` for the selected commit
+and `kept` to see whether the replacement stayed in the project.
+A dry run shows the target and leaves `kept` false. A refusal before
+target selection reports a null target.
+
 If replacement is interrupted, confirm the updater has stopped. Save the worktree and index, including any `.ckeletin-update-*` directory. When the old import record is still present, move the partial `framework/` aside and move the matching `previous/` backup back to `framework/`. If the record changed too, restore both paths from the last reviewed commit after preserving any edits. Keep unrelated staged files and drafts. Run `python -m app check` and a familiar command before retrying.
 
 ## Keep development tools outside an existing application
