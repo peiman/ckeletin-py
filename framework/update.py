@@ -12,9 +12,14 @@ import shutil
 import subprocess
 import sys
 import tempfile
-import tomllib
 from dataclasses import dataclass
 from pathlib import Path
+
+from framework import require_python
+
+require_python(cli=__name__ == "__main__")
+
+import tomllib
 
 REWRITTEN_NAMES: frozenset[str] = frozenset()
 IMPORTED = ".ckeletin-imported"

@@ -9,6 +9,10 @@ import shutil
 import sys
 import tempfile
 
+from framework import require_python
+
+require_python(cli=__name__ == "__main__")
+
 import grimp
 from grimp.exceptions import GrimpException
 

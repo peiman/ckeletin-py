@@ -4,17 +4,20 @@ from __future__ import annotations
 
 import argparse
 import sys
-import tomllib
 from pathlib import Path
 
-from framework.config import error_settings, load
-from framework.project import REFERENCE_NAME, read_identity
-from framework.output import render
-
-from app.commands.surface import command_list
+from framework import require_python
 
 
 def main(argv: list[str] | None = None) -> int:
+    require_python(cli=True)
+    import tomllib
+    from framework.config import error_settings, load
+    from framework.project import REFERENCE_NAME, read_identity
+    from framework.output import render
+
+    from app.commands.surface import command_list
+
     argv = list(sys.argv[1:] if argv is None else argv)
     try:
         name = read_identity(Path.cwd()).name or REFERENCE_NAME

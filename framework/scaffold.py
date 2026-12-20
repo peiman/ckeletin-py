@@ -8,6 +8,10 @@ import subprocess
 import sys
 from pathlib import Path
 
+from framework import PYTHON_REQUIREMENT, require_python
+
+require_python(cli=__name__ == "__main__")
+
 from framework.update import IMPORTED
 
 SKIP_DIRS = {".git", ".venv", "__pycache__", "logs", "htmlcov"}
@@ -63,6 +67,8 @@ This is a Python CLI. Application code is `app/`. The framework tree is `framewo
 
 ## Commands
 
+Use {PYTHON_REQUIREMENT}. Run `python -B -S -m framework` before installing dependencies.
+
 - Build with `python -m compileall -q app framework`.
 - Test with `python -m pytest`.
 - Check with `python -m app check`.
@@ -110,6 +116,7 @@ def init_project(source: Path, dest: Path, name: str) -> list[str]:
     (dest / "CHANGELOG.md").write_text(FRESH_CHANGELOG, encoding="utf-8")
     (dest / "README.md").write_text(
         f"# {name}\n\nApplication code lives in `app/`. The framework lives in `framework/`.\n\n"
+        f"Use {PYTHON_REQUIREMENT}. Run `python -B -S -m framework` before installing dependencies.\n\n"
         "[![Built with ckeletin-py](https://raw.githubusercontent.com/peiman/ckeletin-py/main/logo/built-with-ckeletin-py.svg)](https://github.com/peiman/ckeletin-py)\n\n"
         "This credit can be removed.\n",
         encoding="utf-8",

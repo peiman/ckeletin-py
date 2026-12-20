@@ -35,6 +35,9 @@ class ScaffoldTest(unittest.TestCase):
             self.assertEqual(classify("SHOWCASE.md"), "upstream-only")
             readme = (dest / "README.md").read_text(encoding="utf-8")
             self.assertIn("Built with ckeletin-py", readme)
+            for guide in (readme, (dest / "AGENTS.md").read_text(encoding="utf-8")):
+                self.assertIn("Python 3.11 or newer", guide)
+                self.assertIn("python -B -S -m framework", guide)
             self.assertIn("https://github.com/peiman/ckeletin-py", readme)
             self.assertNotIn("built with demo", readme.lower())
             self.assertFalse((dest / "SHOWCASE.md").exists())
