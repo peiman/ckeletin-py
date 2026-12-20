@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import subprocess
 import sys
 import tempfile
@@ -14,15 +15,56 @@ from app.__main__ import entry
 from app.commands.catalog import _flag
 from app.commands.dispatch import main
 from app.commands.surface import Flag
-from framework.conform import main as conform_main
+from framework.conform import main as conform_main, write_outputs
 from framework.notice import Notice, look_for_update, upstream_version
 from framework.release import main as release_main
 from framework.update import main as update_main
 from framework.update import perform, replace_framework
-from tests.support import ROOT, commit_all, git_init, temporary_env
+from tests.support import ROOT, commit_all, copy_project, git_init, temporary_env
 
 
 class InProcessCliTest(unittest.TestCase):
+    def test_gate_outcome_survives_json_and_audit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            project = Path(tmp) / "project"
+            copy_project(project)
+            identity = project / "ckeletin-project.toml"
+            identity.write_text('role = "implementation"\nname = "ckeletin-py"')
+            # A generated project's tests have no reference reports on disk.
+            self.assertEqual(write_outputs(project), [])
+            reference = identity.read_bytes()
+            audit = project / "gate.log"
+
+            def check(outcome, name, strict, code):
+                for gate in ("conform", "release"):
+                    out, err = StringIO(), StringIO()
+                    with chdir(project), redirect_stdout(out), redirect_stderr(err), temporary_env(
+                        CKELETIN_REQUIRE_REFERENCE=str(strict), CKELETIN_APP_LOG_FILE=str(audit)
+                    ):
+                        self.assertEqual(main(["--output", "json", gate]), code, out.getvalue())
+                    self.assertEqual(err.getvalue(), "")
+                    envelope = json.loads(out.getvalue())
+                    self.assertEqual(envelope["status"], "error" if code else "success")
+                    data = envelope["error"]["details"] if code else envelope["data"]
+                    self.assertEqual((data["subject"], data["outcome"]), (name, outcome))
+                    record = json.loads(audit.read_text().splitlines()[-1])
+                    for key in ("data", "error"):
+                        self.assertEqual(envelope[key], record[key])
+
+            check("checked", "ckeletin-py", 1, 0)
+            report = project / "conformance-report.json"
+            original = report.read_bytes()
+            report.write_text("{}")
+            check("failed", "ckeletin-py", 0, 1)
+            report.write_bytes(original)
+            identity.write_text('role = "derived"\nname = "demo"')
+            check("skipped", "demo", 0, 0)
+            check("skipped", "demo", 1, 1)
+            identity.unlink()
+            check("failed", None, 0, 1)
+            identity.write_bytes(reference)
+            check("checked", "ckeletin-py", 0, 0)
+
     def test_commands_run(self) -> None:
         out, err = StringIO(), StringIO()
         with temporary_env(CKELETIN_COVERAGE_CHILD="1"):

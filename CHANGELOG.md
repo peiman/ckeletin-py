@@ -21,6 +21,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Both conformance and release reject a skipped check when the reference is required. Unknown project identities fail. The scaffold's JSON commands now report the subject and outcome separately from command success.
+
 - Provider guide checks now catch links that still say `AGENTS.md` but point at another file, even when a working import is present.
 
 - A missing consumer stops the update cleanly. The preview ignores inherited `PYTHONPATH` and checks where the selected entry point loads from.

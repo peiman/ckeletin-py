@@ -282,6 +282,34 @@ enforce the layout below.
 
 The 2026-11-09 four-check probe is recorded in [RESULTS.md](RESULTS.md). `lint-imports` still has to be run with its working directory at the package root.
 
+## Reading the conformance result
+
+`python -m app conform` and `python -m app release` check the local
+declarations for the named implementation. The release workflow separately
+checks the current spec. A project with `role = "derived"` and a name
+can run either command without blocking its own release. It announces
+that it verified nothing.
+
+When a script needs the reference check to run, use
+`CKELETIN_REQUIRE_REFERENCE=1 python -m app --output json conform`.
+The same setting works with `release`. A skipped check then exits nonzero.
+
+| Outcome | Meaning | Ordinary exit | Required reference exit |
+| --- | --- | --- | --- |
+| `checked` | Reference declaration checks passed | 0 | 0 |
+| `skipped` | Named derived project, no verification | 0 | 1 |
+| `failed` | Unknown identity or a failed check | 1 | 1 |
+
+Read `subject` and `outcome` from `data` on success or `error.details`
+on gate refusal. An unknown subject is null. A configuration or output
+error can occur outside the gate. Treat missing evidence as inconclusive.
+A checked declaration does not prove execution of every requirement.
+
+A framework update preserves existing command handlers. The stricter
+exit behavior reaches callers of `run_conform` and `release_gate`.
+Older projects can adopt the new JSON fields by updating their own
+handlers to use `framework.conform.evaluate`.
+
 ## Source releases
 
 The [source release workflow](.github/workflows/release.yml) checks the
