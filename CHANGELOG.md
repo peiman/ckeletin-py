@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Version comparisons identify the upstream revision. Update results identify the selected commit even when the framework version stays the same.
+
 - Existing projects using the update API can select a six-file runtime and run development checks from a separate checkout. The updater compares the recorded installation before switching in either direction.
 
 - Update previews and replacements can run additional consumer gates. A nested project can include selected repository inputs and run a check from the copied Git root.

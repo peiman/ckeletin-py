@@ -139,6 +139,7 @@ class HardeningTest(unittest.TestCase):
         self.assertFalse(replay.kept, replay.message)
         self.assertEqual(replay.before, replay.after)
         self.assertEqual(replay.message, "already up to date")
+        self.assertEqual(replay.as_dict()["target_revision"], paths[1].read_text().strip())
         for path, saved in zip(paths, original, strict=True):
             self.assertTrue(os.path.samestat(saved, path.stat()))
 
