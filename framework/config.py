@@ -3,9 +3,14 @@
 from __future__ import annotations
 
 import os
-import tomllib
 from dataclasses import dataclass
 from pathlib import Path
+
+from framework import require_python
+
+require_python()
+
+import tomllib
 
 KEY_APP_MESSAGE = "app.message"
 KEY_APP_OUTPUT_FORMAT = "app.output_format"

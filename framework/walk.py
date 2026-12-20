@@ -2,9 +2,14 @@
 
 from __future__ import annotations
 
-import tomllib
 from collections.abc import Iterator
 from pathlib import Path
+
+from framework import require_python
+
+require_python()
+
+import tomllib
 
 SKIP = {"__pycache__", ".git", ".venv", ".pytest_cache"}
 

@@ -11,6 +11,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
+from framework import require_python
+
+require_python(cli=__name__ == "__main__")
+
 from framework.mapping import CLAIMS
 from framework.project import REFERENCE_NAME, is_reference, read_identity
 

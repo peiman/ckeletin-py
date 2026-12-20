@@ -4,6 +4,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from framework import require_python
+
+require_python(cli=__name__ == "__main__")
+
 from framework.conform import evaluate
 
 

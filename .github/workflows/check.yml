@@ -9,6 +9,15 @@ permissions:
 
 jobs:
   check:
+    name: ${{ matrix.label }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - python: '3.14'
+            label: check
+          - python: '3.11'
+            label: Minimum Python
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -17,9 +26,10 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: '3.14'
+          python-version: ${{ matrix.python }}
       - name: Check the reference and the pinned release verdict
         run: |
+          python -B -S -m framework
           python -m venv .venv
           .venv/bin/python -m pip install -r requirements.txt
           .venv/bin/python -m app check
@@ -34,6 +44,7 @@ jobs:
         run: |
           .venv/bin/python -m framework.scaffold "$RUNNER_TEMP/demo"
           cd "$RUNNER_TEMP/demo"
+          python -B -S -m framework
           python -m venv .venv
           .venv/bin/python -m pip install -r requirements.txt
           .venv/bin/python -m app check
@@ -44,3 +55,16 @@ jobs:
           test -s .ckeletin-imported
           test ! -e ENFORCEMENT.md
           test ! -e conformance-report.json
+
+  unsupported-python:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.10'
+      - name: Refuse Python 3.10 before installation or writes
+        run: python -B -S tests/test_python_version.py

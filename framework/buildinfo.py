@@ -5,6 +5,10 @@ from __future__ import annotations
 import subprocess
 from pathlib import Path
 
+from framework import require_python
+
+require_python()
+
 
 def _git(root: Path, *args: str) -> str:
     result = subprocess.run(

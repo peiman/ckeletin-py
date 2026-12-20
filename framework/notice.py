@@ -4,9 +4,14 @@ from __future__ import annotations
 
 import os
 import subprocess
-import tomllib
 from dataclasses import dataclass
 from pathlib import Path
+
+from framework import require_python
+
+require_python()
+
+import tomllib
 
 from framework.project import read_identity
 from framework.semver import is_newer

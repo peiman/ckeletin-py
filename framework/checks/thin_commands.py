@@ -10,6 +10,10 @@ import ast
 import sys
 from pathlib import Path
 
+from framework import require_python
+
+require_python(cli=__name__ == "__main__")
+
 from framework.walk import python_files
 
 LIMIT = 35

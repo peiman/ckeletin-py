@@ -11,6 +11,10 @@ import sys
 import tempfile
 from pathlib import Path
 
+from framework import require_python
+
+require_python(cli=__name__ == "__main__")
+
 from framework.walk import SKIP, boundary, ignore_nested, needs_copy, python_files
 
 ALLOWED_APP_PACKAGES = {"commands", "logic", "public"}

@@ -2,9 +2,14 @@
 
 from __future__ import annotations
 
-import tomllib
 from dataclasses import dataclass
 from pathlib import Path
+
+from framework import require_python
+
+require_python()
+
+import tomllib
 
 REFERENCE_NAME = "ckeletin-py"
 

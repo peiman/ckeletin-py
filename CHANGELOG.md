@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Run `python -B -S -m framework` before installation to check for Python 3.11 or newer. The CLI, scaffold, updater and package checker explain the minimum on Python 3.10.
+
 - Version comparisons identify the upstream revision. Update results identify the selected commit even when the framework version stays the same.
 
 - Existing projects using the update API can select a six-file runtime and run development checks from a separate checkout. The updater compares the recorded installation before switching in either direction.

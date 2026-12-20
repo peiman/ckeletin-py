@@ -15,6 +15,8 @@ This repository is the Python implementation of the ckeletin spec. It is the fra
 
 ## Commands
 
+Use Python 3.11 or newer. Run `python -B -S -m framework` before installing dependencies. CI checks 3.11 and 3.14 and tests the refusal on 3.10.
+
 - Build with `python -m compileall -q app framework`.
 - Test with `python -m pytest`.
 - Check with `python -m app check`.
