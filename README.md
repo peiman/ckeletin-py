@@ -82,9 +82,17 @@ Projects that use it are listed in [SHOWCASE.md](SHOWCASE.md).
 
 ## Run
 
-Use Python 3.14 and a Git checkout of the [v0.1.0 tag](https://github.com/peiman/ckeletin-py/tree/v0.1.0). The scaffold reads the commit from Git to record the starting point for updates.
+The current source requires **Python 3.11 or newer**. We test 3.11 and
+3.14 in CI. The runtime uses the standard library's `tomllib`, and the
+pinned development tools also require at least 3.11.
+
+Run these commands in a Git checkout. The first command checks the
+interpreter without installing anything. Scaffolding records the checkout's
+commit for updates. For the [v0.1.0 tag](https://github.com/peiman/ckeletin-py/tree/v0.1.0),
+use Python 3.14 and skip the first command. That release predates the check.
 
 ```sh
+python3 -B -S -m framework
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 .venv/bin/python -m pytest
@@ -208,6 +216,11 @@ A project that uses only configuration, output, build information and
 project identity can install those services without the development
 checks. The generated CLI needs the full framework for its own commands.
 Keep its default installation.
+
+The runtime services also require Python 3.11 or newer. Run the interpreter
+check from a full checkout using the application's Python. Running the
+package checker or an update preview under a separate Python 3.11 environment
+does not establish that the application runs under Python 3.10.
 
 Start with an existing managed import. In the project's
 `ckeletin-project.toml`, add `installation = "runtime"` inside
