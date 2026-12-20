@@ -156,6 +156,16 @@ class InProcessCliTest(unittest.TestCase):
             )
             subprocess.run(["git", "-C", str(project), "fetch", "origin", "main"], check=True, capture_output=True)
             self.assertEqual(upstream_version(project), "0.5.0")
+            (project / "framework").mkdir()
+            (project / "framework/VERSION").write_text("0.5.0\n")
+            head = subprocess.check_output(["git", "-C", str(origin), "rev-parse", "HEAD"], text=True).strip()
+            previous = subprocess.check_output(["git", "-C", str(origin), "rev-parse", "main"], text=True).strip()
+            (project / ".ckeletin-imported").write_text(previous + "\n")
+            with temporary_env(CI=None, GITHUB_ACTIONS=None, CKELETIN_NO_UPDATE_NOTICE=None):
+                notice = look_for_update(project)
+            self.assertFalse(notice.update_available)
+            self.assertEqual(notice.as_dict()["recorded_revision"], previous)
+            self.assertEqual(notice.as_dict()["upstream_revision"], head)
 
     def test_missing_framework_stops(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

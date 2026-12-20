@@ -24,6 +24,12 @@ _RUNTIME_PREFIX = "runtime-v1:"
 _RUNTIME_FILES = ("VERSION", "__init__.py", "buildinfo.py", "config.py", "output.py", "project.py")
 
 
+def recorded_revision(record: str) -> str | None:
+    """Only a full commit ID identifies the import. Tags can move."""
+    revision = record.removeprefix(_RUNTIME_PREFIX)
+    return revision if re.fullmatch(r"[a-f0-9]{40}(?:[a-f0-9]{24})?", revision) else None
+
+
 def _files(root: Path) -> dict[str, bytes]:
     if not root.is_dir():
         return {}
@@ -271,11 +277,15 @@ class UpdateResult:
     discarded: bool
     difference: str
     message: str
+    target_revision: str | None = None
+    recorded_revision: str | None = None
 
     def as_dict(self) -> dict:
         return {
             "before": self.before,
             "after": self.after,
+            "target_revision": self.target_revision,
+            "recorded_revision": self.recorded_revision,
             "kept": self.kept,
             "stopped": self.stopped,
             "discarded": self.discarded,
@@ -355,7 +365,9 @@ def perform(
     resolved = _git(upstream_repo, "rev-parse", "--verify", "--end-of-options", f"{target}^{{commit}}")
     if resolved.returncode:
         return UpdateResult(before, before, False, True, False, difference, f"unknown ref: {target}")
-    revision = resolved.stdout.strip()
+    target_revision = resolved.stdout.strip()
+    previous = recorded_revision(recorded)
+    revision = target_revision
     if plan.installation == "runtime":
         revision = _RUNTIME_PREFIX + revision
     installed = "runtime" if recorded.startswith(_RUNTIME_PREFIX) else "full"
@@ -368,19 +380,21 @@ def perform(
         and pin.is_file()
         and pin.read_text(encoding="utf-8").strip() == revision
     ):
-        return UpdateResult(before, before, False, False, False, "", "already up to date" + scope)
+        return UpdateResult(before, before, False, False, False, "", "already up to date" + scope, target_revision, previous)
     with tempfile.TemporaryDirectory() as scratch:
+        source = f"recorded {previous}, " if previous else ""
+        scope += f" ({source}target {target_revision})"
         preview = Path(scratch) / "project"
         error = _extract(upstream_repo, revision, preview)
         if error is not None:
-            return UpdateResult(before, before, False, True, False, difference, error)
+            return UpdateResult(before, before, False, True, False, difference, error, target_revision, previous)
         candidate = preview / "framework"
         after = _version_of(candidate)
         if dry_run:
             message = f"dry run: {before} -> {after}; nothing replaced{scope}"
             if difference:
                 message += "; local difference"
-            return UpdateResult(before, after, False, False, False, difference, message)
+            return UpdateResult(before, after, False, False, False, difference, message, target_revision, previous)
         try:
             # Gates can create files. Only install the original extracted revision.
             with tempfile.TemporaryDirectory() as work:
@@ -391,22 +405,22 @@ def perform(
         except (OSError, ValueError) as exc:
             error = f"compatibility check failed: {exc}"
         if error:
-            return UpdateResult(before, after, False, True, False, difference, error)
+            return UpdateResult(before, after, False, True, False, difference, error, target_revision, previous)
         extra = len(plan.gates) - 1
         scope += f"; {extra} additional gate{'s' if extra > 1 else ''} passed" if extra > 0 else ""
         if compatibility:
             message = f"compatibility check: {before} -> {after}; project unchanged{scope}"
             if difference:
                 message += "; local difference preserved"
-            return UpdateResult(before, after, False, False, False, difference, message)
+            return UpdateResult(before, after, False, False, False, difference, message, target_revision, previous)
         if replace_framework(project, candidate, quiet=True, revision=revision):
-            return UpdateResult(before, before, False, True, False, difference, "framework replace failed")
+            return UpdateResult(before, before, False, True, False, difference, "framework replace failed", target_revision, previous)
 
     message = f"framework replaced: {before} -> {after}{scope}"
     discarded = bool(difference and discard)
     if discarded:
         message += "; discarded a committed local difference"
-    return UpdateResult(before, after, True, False, discarded, difference, message)
+    return UpdateResult(before, after, True, False, discarded, difference, message, target_revision, previous)
 
 
 # -I ignores PYTHONPATH and user site packages. Keep installed dependencies,
