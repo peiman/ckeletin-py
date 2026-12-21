@@ -9,6 +9,28 @@ from pathlib import Path
 from framework import require_python
 
 
+def add_positionals(parser, command):
+    for arg in command.positionals:
+        parser.add_argument(arg.name, nargs=None if arg.required else "?", choices=arg.choices or None)
+
+
+def build_parser(name, commands):
+    parser = argparse.ArgumentParser(prog=name)
+    parser.add_argument("--output", choices=("text", "json"))
+    parser.add_argument("--config")
+    sub = parser.add_subparsers(dest="command")
+    for command in commands:
+        command_parser = sub.add_parser(command.name, help=command.description)
+        add_positionals(command_parser, command)
+        for flag in command.flags:
+            dest = flag.long.lstrip("-").replace("-", "_")
+            if flag.takes_value:
+                command_parser.add_argument(flag.long, dest=dest, required=flag.required)
+            else:
+                command_parser.add_argument(flag.long, dest=dest, action="store_true")
+    return parser
+
+
 def main(argv: list[str] | None = None) -> int:
     require_python(cli=True)
     import tomllib
@@ -23,19 +45,8 @@ def main(argv: list[str] | None = None) -> int:
         name = read_identity(Path.cwd()).name or REFERENCE_NAME
     except (OSError, tomllib.TOMLDecodeError):
         name = REFERENCE_NAME
-    parser = argparse.ArgumentParser(prog=name)
-    parser.add_argument("--output", choices=("text", "json"))
-    parser.add_argument("--config")
-    sub = parser.add_subparsers(dest="command")
     commands = command_list()
-    for command in commands:
-        command_parser = sub.add_parser(command.name, help=command.description)
-        for flag in command.flags:
-            dest = flag.long.lstrip("-").replace("-", "_")
-            if flag.takes_value:
-                command_parser.add_argument(flag.long, dest=dest, required=flag.required)
-            else:
-                command_parser.add_argument(flag.long, dest=dest, action="store_true")
+    parser = build_parser(name, commands)
     if not argv:
         argv = ["hello"]
     namespace = parser.parse_args(argv)

@@ -21,11 +21,19 @@ class Flag:
 
 
 @dataclass(frozen=True)
+class Positional:
+    name: str
+    required: bool = True
+    choices: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
 class Command:
     name: str
     description: str
     run: Callable[[Settings], int]
     flags: tuple[Flag, ...] = ()
+    positionals: tuple[Positional, ...] = ()
 
 
 GLOBAL_FLAGS: tuple[Flag, ...] = (

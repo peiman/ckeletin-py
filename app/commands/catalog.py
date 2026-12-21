@@ -23,12 +23,20 @@ def _flag(flag: Flag) -> dict:
 
 
 def _command(command: Command) -> dict:
-    return {
+    result = {
         "name": command.name,
         "description": command.description,
         "flags": [_flag(flag) for flag in command.flags],
         "commands": [],
     }
+    if command.positionals:
+        result["positional_args"] = []
+        for arg in command.positionals:
+            item = {"name": arg.name, "required": arg.required}
+            if arg.choices:
+                item["possible_values"] = list(arg.choices)
+            result["positional_args"].append(item)
+    return result
 
 
 def payload(name: str = REFERENCE_NAME) -> dict:
