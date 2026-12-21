@@ -15,7 +15,26 @@ This repository is the Python implementation of the ckeletin spec. It is the fra
 
 ## Commands
 
-Use Python 3.11 or newer. Run `python -B -S -m framework` before installing dependencies. CI checks 3.11 and 3.14 and tests the refusal on 3.10.
+Use Python 3.11 or newer. CI checks 3.11 and 3.14 and tests the refusal on 3.10.
+
+### First test run
+
+From the repository root in a POSIX shell, create a virtual environment,
+check the interpreter before installing dependencies and run the suite.
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python -B -S -m framework
+python -m pip install -r requirements.txt
+python -m pytest
+```
+
+Stop if the version check fails. Select a supported interpreter and create
+the environment with it. If Python reports `No module named pytest`, activate
+the environment and repeat the install and test commands with that same
+Python. Look for the full suite summary, including the update tests. Running
+only `tests/test_docs.py` can miss a regression elsewhere.
 
 - Build with `python -m compileall -q app framework`.
 - Test with `python -m pytest`.
