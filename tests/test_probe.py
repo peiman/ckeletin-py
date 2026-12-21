@@ -11,12 +11,11 @@ import unittest
 from pathlib import Path
 
 from framework.checks.config_keys import find_raw_config_gets
-from framework.checks.layers import import_contracts
+from framework.checks.layers import _lint_bin, import_contracts
 from framework.checks.thin_commands import LIMIT, find_fat_commands, span
 from framework.config import KEY_APP_MESSAGE, get
 
 ROOT = Path(__file__).resolve().parents[1]
-LINT = ROOT / ".venv" / "bin" / "lint-imports"
 FIXTURES = ROOT / "tests" / "fixtures"
 
 
@@ -31,12 +30,18 @@ def run(cmd: list[str], cwd: Path) -> subprocess.CompletedProcess[str]:
 
 
 class PublicImportTest(unittest.TestCase):
+    def run_lint(self, project: Path) -> subprocess.CompletedProcess[str]:
+        binary = _lint_bin()
+        if binary is None:
+            self.fail("lint-imports is not installed")
+        return run([binary], project)
+
     def test_good_tree_is_kept(self) -> None:
         self.assertEqual(import_contracts(ROOT), [])
 
     def test_planted_absolute_import_is_broken(self) -> None:
         fixture = FIXTURES / "public_imports_private"
-        proc = run([str(LINT)], fixture)
+        proc = self.run_lint(fixture)
         self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
         self.assertIn("BROKEN", proc.stdout)
         self.assertIn("app.public.leak", proc.stdout)
@@ -49,7 +54,7 @@ class PublicImportTest(unittest.TestCase):
             shutil.copytree(fixture, project, dirs_exist_ok=True)
             leak = project / "app" / "public" / "leak.py"
             leak.write_text("from ..private.secret import NAME\n\n\ndef surface() -> str:\n    return NAME\n", encoding="utf-8")
-            proc = run([str(LINT)], project)
+            proc = self.run_lint(project)
         self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
         self.assertIn("BROKEN", proc.stdout)
         self.assertIn("app.private.secret", proc.stdout)
