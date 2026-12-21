@@ -1,4 +1,4 @@
-"""Conformance mapping for spec 0.17.1. The report is generated from this table."""
+"""Conformance mapping for spec 0.18.0. The report is generated from this table."""
 
 from __future__ import annotations
 
@@ -65,7 +65,7 @@ CLAIMS: dict[str, dict] = {
     "CKSPEC-AGENT-006": claim(
         "test",
         "app/commands/catalog.py::payload reads app/commands/surface.py::command_list, which is also what app/commands/dispatch.py uses to build the parser.",
-        "The catalog is a runtime registry. Registration completeness is a test, which is the strongest check this layout has.",
+        "Tests compare registered commands with the catalog. Optional exclusive_groups are omitted, so flag relationships remain unknown.",
         ["app/commands/catalog.py::payload"],
         ["tests/test_catalog.py::CatalogTest.test_catalog_matches_the_command_list"],
     ),
