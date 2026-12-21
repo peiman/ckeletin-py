@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- New projects can declare ordered positional arguments on a command. The parser and JSON catalog share the names, required arguments and choices.
+
 - The external package checker can check declared source locations with `--layout`. Its JSON identifies the package and import boundary, and reports missing and unexpected locations separately.
 
 - Run `python -B -S -m framework` before installation to check for Python 3.11 or newer. The CLI, scaffold, updater and package checker explain the minimum on Python 3.10.

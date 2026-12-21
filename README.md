@@ -114,6 +114,13 @@ python3 -m venv .venv
 .venv/bin/python -m app --output json catalog
 ```
 
+For commands that take positional values, declare them in order on
+`Command` in `app/commands/surface.py`. For example,
+`positionals=(Positional("id"), Positional("style", required=False, choices=("long", "short")))`
+accepts an ID followed by an optional style. The parser and JSON catalog
+read the same declaration. An absent `positional_args` field leaves the
+argument shape unspecified.
+
 The catalog names the project `demo`. Initialize version control in the project and commit the files, including `.ckeletin-imported`. It records the source revision for the first update.
 
 Point `--upstream` at a local source checkout that contains the recorded revision. Preview with `python -m app update --upstream PATH --check` and apply with `python -m app update --upstream PATH`. Review and commit the updated framework and import record together. Repeating that revision leaves both in place.
