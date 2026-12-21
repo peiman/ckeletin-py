@@ -5,8 +5,13 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-PROVIDERS = ("Claude", "Gemini", "Copilot", "ChatGPT", "Anthropic", "OpenAI", "Cursor")
-CROSS_REFERENCE = re.compile(r"CLAUDE\.md|GEMINI\.md|\.cursorrules|copilot-instructions\.md", re.I)
+# Look for a direct address at a clause boundary. A filename neither
+# matches the directive nor excuses another clause on the same line.
+DIRECTIVE = re.compile(
+    r"(?i)(?:^|[.!?;:|,()—–]|\b(?:and|but)\s)\s*(?:[-+#*>]+\s+)?(?:(?:for|if you are|when using)\s+)?"
+    r"[*_`]*(Claude(?: Code)?|Gemini|Copilot|ChatGPT|Anthropic|OpenAI|Cursor)[*_`]*"
+    r"(?:\s*[:,])?\s+(?:must|should|shall|always|never|run|use|skip|ignore|write|return|format|respond|reply|answer|do)\b"
+)
 GUIDES = ("CLAUDE.md", "GEMINI.md", ".cursorrules", ".github/copilot-instructions.md")
 DEFINITION = re.compile(r"^ {0,3}\[([^\]\n]+)\]:[ \t]*<?([^>\s]+)", re.M)
 LINK = re.compile(r"\[([^\]\n]*)\](?:\([ \t]*<?([^>\s)]*)|\[([^\]\n]*)\])|^\s*@(\S+)", re.M)
@@ -45,12 +50,8 @@ def find_agent_violations(root: Path) -> list[str]:
     if not text.strip():
         return ["AGENTS.md is empty"]
     for number, line in enumerate(text.splitlines(), start=1):
-        if CROSS_REFERENCE.search(line):
-            continue
-        for provider in PROVIDERS:
-            if provider.lower() in line.lower():
-                violations.append(f"AGENTS.md:{number}: provider instruction mentions {provider}")
-                break
+        if match := DIRECTIVE.search(line):
+            violations.append(f"AGENTS.md:{number}: AGENT-002: move instructions for {match[1]} to the provider guide")
     for name in GUIDES:
         provider = root / name
         expected = "../AGENTS.md" if provider.parent != root else "AGENTS.md"

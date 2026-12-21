@@ -8,7 +8,7 @@ A rung below compile-time is recorded here. The requirement itself is unchanged.
 | Requirement | Status | Enforcement | Gap |
 | --- | --- | --- | --- |
 | CKSPEC-AGENT-001 | declared | script | Accuracy and completeness of the guide need review. |
-| CKSPEC-AGENT-002 | declared | script | A provider instruction on the same line as CLAUDE.md is skipped with the cross-reference. That residual is reviewed, not hidden. |
+| CKSPEC-AGENT-002 | declared | script | Review indirect wording, examples, other languages and providers outside the check. |
 | CKSPEC-AGENT-003 | declared | script | Other citation formats, provider guidance and duplicated content need review. |
 | CKSPEC-AGENT-004 | declared | honor-system | Matching English labels cannot establish whether a contributor can follow the instructions. |
 | CKSPEC-AGENT-005 | declared | script | The absence of a second interface is an analysis of the tree. A new transport would be a new module, which this check does not forbid by name. |
