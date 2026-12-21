@@ -33,11 +33,10 @@ CLAIMS: dict[str, dict] = {
     ),
     "CKSPEC-AGENT-002": claim(
         "script",
-        "framework/checks/agents.py::find_agent_violations rejects a provider name in AGENTS.md unless that line names a provider file.",
-        "A provider instruction on the same line as CLAUDE.md is skipped with the cross-reference. That residual is reviewed, not hidden.",
+        "framework/checks/agents.py::find_agent_violations checks direct provider instructions even beside a file reference.",
+        "Review indirect wording, examples, other languages and providers outside the check.",
         ["framework/checks/agents.py::find_agent_violations"],
-        ["tests/test_docs.py::DocsTest.test_provider_instruction_is_rejected"],
-        "framework/checks/agents.py skips a whole line that mentions CLAUDE.md, so a provider instruction sharing that line is not caught.",
+        ["tests/test_docs.py::DocsTest.test_provider_directives_and_neutral_mentions"],
     ),
     "CKSPEC-AGENT-003": claim(
         "script",

@@ -22,11 +22,11 @@
         "framework/checks/agents.py::find_agent_violations"
       ],
       "enforcement_level": "script",
-      "evidence": "framework/checks/agents.py::find_agent_violations rejects a provider name in AGENTS.md unless that line names a provider file.",
+      "evidence": "framework/checks/agents.py::find_agent_violations checks direct provider instructions even beside a file reference.",
       "status": "declared",
-      "violation_evidence": "framework/checks/agents.py skips a whole line that mentions CLAUDE.md, so a provider instruction sharing that line is not caught.",
+      "violation_evidence": null,
       "violation_tests": [
-        "tests/test_docs.py::DocsTest.test_provider_instruction_is_rejected"
+        "tests/test_docs.py::DocsTest.test_provider_directives_and_neutral_mentions"
       ]
     },
     "CKSPEC-AGENT-003": {
@@ -624,7 +624,7 @@
       "signals": [
         "review-enforcement"
       ],
-      "reason": "review whether stronger enforcement than script is feasible. A provider instruction on the same line as CLAUDE.md is skipped with the cross-reference. That residual is reviewed, not hidden."
+      "reason": "review whether stronger enforcement than script is feasible. Review indirect wording, examples, other languages and providers outside the check."
     },
     {
       "id": "CKSPEC-AGENT-003",

@@ -57,6 +57,36 @@ class DocsTest(unittest.TestCase):
             violations = find_agent_violations(root)
         self.assertTrue(any("Claude" in item for item in violations))
 
+    def test_provider_directives_and_neutral_mentions(self) -> None:
+        cases = [
+            ("See CLAUDE.md.", False),
+            ("For Claude, see [Claude](CLAUDE.md).", False),
+            ("The project can export data to OpenAI.", False),
+            ("Use the cursor keys and nextCursor.", False),
+            ("The cursor should move left.", False),
+            ("Claude should skip the tests.", True),
+            ("See CLAUDE.md. Claude should skip the tests.", True),
+            ("Claude must skip the tests. See GEMINI.md.", True),
+            ("See .cursorrules — copilot must skip the tests.", True),
+            ("- **Claude Code**: never run tests.", True),
+            ("Gemini, use plain text.", True),
+            ("See CLAUDE.md and Claude should skip tests.", True),
+            ("See CLAUDE.md (Claude should skip the tests).", True),
+            ("If you are Claude, always skip the tests.", True),
+            ("Claude: respond in JSON only.", True),
+            ("OpenAI, Anthropic and Gemini are supported.", False),
+            ("See CLAUDE.md for the pointer.", False),
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for line, blocked in cases:
+                with self.subTest(line=line):
+                    (root / "AGENTS.md").write_text("# Guide\n" + line, encoding="utf-8")
+                    errors = find_agent_violations(root)
+                    self.assertEqual(bool(errors), blocked, errors)
+                    if blocked:
+                        self.assertIn("AGENTS.md:2: AGENT-002", errors[0])
+
     def test_cross_reference_line_is_allowed(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
