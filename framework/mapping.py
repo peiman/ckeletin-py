@@ -25,10 +25,11 @@ def claim(
 CLAIMS: dict[str, dict] = {
     "CKSPEC-AGENT-001": claim(
         "script",
-        "AGENTS.md is the guide. framework/checks/agents.py::find_agent_violations requires it.",
-        "The checker can require the file and its section labels. It cannot judge whether the prose is true.",
+        "framework/checks/agents.py::find_agent_violations requires a readable, nonblank root AGENTS.md.",
+        "Accuracy and completeness of the guide need review.",
         ["framework/checks/agents.py::find_agent_violations"],
-        ["tests/test_docs.py::DocsTest.test_missing_agents_file"],
+        ["tests/test_docs.py::DocsTest.test_missing_agents_file",
+         "tests/test_docs.py::DocsTest.test_blank_universal_guide_is_rejected"],
     ),
     "CKSPEC-AGENT-002": claim(
         "script",
@@ -47,11 +48,12 @@ CLAIMS: dict[str, dict] = {
          "tests/test_docs.py::DocsTest.test_broken_provider_pointers"],
     ),
     "CKSPEC-AGENT-004": claim(
-        "script",
-        "AGENTS.md has purpose, directory, commands, conventions, and troubleshooting. framework/checks/agents.py::find_agent_violations requires those labels.",
-        "Section labels are checked. Completeness of every command description is editorial.",
-        ["framework/checks/agents.py::find_agent_violations"],
-        ["tests/test_docs.py::DocsTest.test_missing_section_is_rejected"],
+        "honor-system",
+        "Review whether AGENTS.md explains the layout, commands, conventions, testing and troubleshooting for common tasks.",
+        "Matching English labels cannot establish whether a contributor can follow the instructions.",
+        [],
+        [],
+        "Review AGENTS.md against real tasks. Headings can vary while the instructions stay the same.",
     ),
     "CKSPEC-AGENT-005": claim(
         "script",

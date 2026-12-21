@@ -7,10 +7,10 @@ A rung below compile-time is recorded here. The requirement itself is unchanged.
 
 | Requirement | Status | Enforcement | Gap |
 | --- | --- | --- | --- |
-| CKSPEC-AGENT-001 | declared | script | The checker can require the file and its section labels. It cannot judge whether the prose is true. |
+| CKSPEC-AGENT-001 | declared | script | Accuracy and completeness of the guide need review. |
 | CKSPEC-AGENT-002 | declared | script | A provider instruction on the same line as CLAUDE.md is skipped with the cross-reference. That residual is reviewed, not hidden. |
 | CKSPEC-AGENT-003 | declared | script | Other citation formats, provider guidance and duplicated content need review. |
-| CKSPEC-AGENT-004 | declared | script | Section labels are checked. Completeness of every command description is editorial. |
+| CKSPEC-AGENT-004 | declared | honor-system | Matching English labels cannot establish whether a contributor can follow the instructions. |
 | CKSPEC-AGENT-005 | declared | script | The absence of a second interface is an analysis of the tree. A new transport would be a new module, which this check does not forbid by name. |
 | CKSPEC-AGENT-006 | declared | test | The catalog is a runtime registry. Registration completeness is a test, which is the strongest check this layout has. |
 | CKSPEC-AGENT-007 | declared | script | Ownership is by path. A file added outside the classified set is dropped on init, which is safe and may surprise a new artifact until it is classified. |
@@ -58,6 +58,7 @@ A rung below compile-time is recorded here. The requirement itself is unchanged.
 
 ## Honor system
 
+- CKSPEC-AGENT-004: Matching English labels cannot establish whether a contributor can follow the instructions.
 - CKSPEC-CL-006: Rejecting raw commit logs cannot establish review. Review evidence must identify the exact text.
 - CKSPEC-TEST-001: Test-first order is not recoverable after the files exist. The rule is documented and unenforced.
 - CKSPEC-TEST-004: Atomic commits cannot be proven from the current tree. The rule is documented and unenforced.

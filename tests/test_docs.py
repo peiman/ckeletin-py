@@ -99,12 +99,26 @@ class DocsTest(unittest.TestCase):
                 find_agent_violations(root),
             )
 
-    def test_missing_section_is_rejected(self) -> None:
+    def test_blank_universal_guide_is_rejected(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            (root / "AGENTS.md").write_text("# Guide\n\nNo sections.\n", encoding="utf-8")
-            violations = find_agent_violations(root)
-        self.assertTrue(any("Purpose" in item for item in violations))
+            for value in ("", " \t\n", "\u00a0\u2003"):
+                with self.subTest(value=value):
+                    (root / "AGENTS.md").write_text(value, encoding="utf-8")
+                    self.assertEqual(find_agent_violations(root), ["AGENTS.md is empty"])
+
+    def test_unreadable_guide_is_reported(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "AGENTS.md").write_bytes(b"\xff")
+            self.assertEqual(find_agent_violations(root), ["AGENTS.md cannot be read as UTF-8"])
+
+    def test_guide_can_use_other_headings(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            guide = GOOD_AGENTS.replace("Purpose", "Overview").replace("Commands", "Usage")
+            (root / "AGENTS.md").write_text(guide, encoding="utf-8")
+            self.assertEqual(find_agent_violations(root), [])
 
     def test_changelog_checks_all_releases(self) -> None:
         fixture = GOOD_CHANGELOG.split("[Unreleased]:")[0] + (
