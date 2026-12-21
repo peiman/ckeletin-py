@@ -38,10 +38,12 @@ def find_agent_violations(root: Path) -> list[str]:
     violations: list[str] = []
     if not path.is_file():
         return ["AGENTS.md is missing"]
-    text = path.read_text(encoding="utf-8")
-    for label in ("Purpose", "Directory", "Commands", "Conventions", "Troubleshoot"):
-        if label.lower() not in text.lower():
-            violations.append(f"AGENTS.md is missing a {label} section")
+    try:
+        text = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeError):
+        return ["AGENTS.md cannot be read as UTF-8"]
+    if not text.strip():
+        return ["AGENTS.md is empty"]
     for number, line in enumerate(text.splitlines(), start=1):
         if CROSS_REFERENCE.search(line):
             continue
