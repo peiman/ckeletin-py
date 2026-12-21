@@ -12,7 +12,7 @@ A rung below compile-time is recorded here. The requirement itself is unchanged.
 | CKSPEC-AGENT-003 | declared | script | Other citation formats, provider guidance and duplicated content need review. |
 | CKSPEC-AGENT-004 | declared | honor-system | Matching English labels cannot establish whether a contributor can follow the instructions. |
 | CKSPEC-AGENT-005 | declared | script | The absence of a second interface is an analysis of the tree. A new transport would be a new module, which this check does not forbid by name. |
-| CKSPEC-AGENT-006 | declared | test | The catalog is a runtime registry. Registration completeness is a test, which is the strongest check this layout has. |
+| CKSPEC-AGENT-006 | declared | test | Tests compare registered commands with the catalog. Optional exclusive_groups are omitted, so flag relationships remain unknown. |
 | CKSPEC-AGENT-007 | declared | script | Ownership is by path. A file added outside the classified set is dropped on init, which is safe and may surprise a new artifact until it is classified. |
 | CKSPEC-ARCH-001 | declared | script | The reference uses all four layers. The import check supports consumers without app.logic or app.public. Paths alone do not prove responsibilities. |
 | CKSPEC-ARCH-002 | declared | linter | Import Linter is a linter. Python has no compile-time visibility between these packages. |

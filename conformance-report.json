@@ -1,8 +1,8 @@
 {
   "scope": "declarations",
-  "spec_sha256": "30b66e15fb2ca6f5c7c32b938be1d1babd6541268ef5eb780da653ab7acb7956",
+  "spec_sha256": "5b1b245c4b55d25c1ffa73a0d5dc1bd52f78d9168365d4b3d73eee07f85a07b8",
   "implementation": "ckeletin-py",
-  "spec_version": "0.17.1",
+  "spec_version": "0.18.0",
   "requirements": {
     "CKSPEC-AGENT-001": {
       "checks": [
@@ -653,7 +653,7 @@
       "signals": [
         "review-enforcement"
       ],
-      "reason": "review whether stronger enforcement than test is feasible. The catalog is a runtime registry. Registration completeness is a test, which is the strongest check this layout has."
+      "reason": "review whether stronger enforcement than test is feasible. Tests compare registered commands with the catalog. Optional exclusive_groups are omitted, so flag relationships remain unknown."
     },
     {
       "id": "CKSPEC-AGENT-007",
