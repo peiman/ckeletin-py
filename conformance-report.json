@@ -1,8 +1,8 @@
 {
   "scope": "declarations",
-  "spec_sha256": "5b1b245c4b55d25c1ffa73a0d5dc1bd52f78d9168365d4b3d73eee07f85a07b8",
+  "spec_sha256": "dd8a9ac83509bee12ed2d221b4acb3ce411b4d2d61e5700b4c1e07c20e7f0806",
   "implementation": "ckeletin-py",
-  "spec_version": "0.18.0",
+  "spec_version": "0.19.0",
   "requirements": {
     "CKSPEC-AGENT-001": {
       "checks": [
@@ -653,7 +653,7 @@
       "signals": [
         "review-enforcement"
       ],
-      "reason": "review whether stronger enforcement than test is feasible. Tests compare registered commands with the catalog. Optional exclusive_groups are omitted, so flag relationships remain unknown."
+      "reason": "review whether stronger enforcement than test is feasible. Tests compare registered commands with the catalog. The catalog omits optional exclusive_groups and value_count. Flag relationships and total positional counts remain unknown to callers."
     },
     {
       "id": "CKSPEC-AGENT-007",

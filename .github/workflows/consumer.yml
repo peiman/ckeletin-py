@@ -21,7 +21,7 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
-      - uses: peiman/ckeletin/.github/actions/consumer@35521a5d7000b14365cf28e2c6369e01d9588793
+      - uses: peiman/ckeletin/.github/actions/consumer@07287b5c8fc061f90f2f3909159f94ea97b5d9e5
         with:
           suite: native
 
@@ -39,4 +39,4 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
-      - uses: peiman/ckeletin/.github/actions/consumer@35521a5d7000b14365cf28e2c6369e01d9588793
+      - uses: peiman/ckeletin/.github/actions/consumer@07287b5c8fc061f90f2f3909159f94ea97b5d9e5

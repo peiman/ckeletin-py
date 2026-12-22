@@ -78,7 +78,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- The conformance report targets spec 0.18.0. The catalog omits the optional `exclusive_groups` field. Callers cannot infer whether flags work together from its absence.
+- The conformance report targets spec 0.19.0. The catalog omits the optional `exclusive_groups` and `value_count` fields. Callers cannot infer flag relationships or total positional counts from their absence.
 
 - Adopt spec 0.17.0. Help and usage errors exit before logging starts. The version command still writes an audit record.
 
