@@ -59,8 +59,7 @@ CLAIMS: dict[str, dict] = {
         "app/commands/dispatch.py::main is the interface. app/commands/catalog.py::payload lists that same surface. No MCP server is required.",
         "The absence of a second interface is an analysis of the tree. A new transport would be a new module, which this check does not forbid by name.",
         ["app/commands/dispatch.py::main", "app/commands/catalog.py::payload"],
-        ["tests/test_catalog.py::CatalogTest.test_catalog_matches_the_command_list",
-         "tests/test_catalog.py::CatalogTest.test_missing_catalog_command_is_rejected"],
+        ["tests/test_catalog.py::CatalogTest.test_catalog_matches_the_command_list"],
         "app/commands/dispatch.py is the only command interface. An MCP or HTTP server is not part of this tree and is not required.",
     ),
     "CKSPEC-AGENT-006": claim(
