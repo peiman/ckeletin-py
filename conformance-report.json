@@ -60,8 +60,7 @@
       "status": "declared",
       "violation_evidence": "app/commands/dispatch.py is the only command interface. An MCP or HTTP server is not part of this tree and is not required.",
       "violation_tests": [
-        "tests/test_catalog.py::CatalogTest.test_catalog_matches_the_command_list",
-        "tests/test_catalog.py::CatalogTest.test_missing_catalog_command_is_rejected"
+        "tests/test_catalog.py::CatalogTest.test_catalog_matches_the_command_list"
       ]
     },
     "CKSPEC-AGENT-006": {
