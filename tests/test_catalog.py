@@ -1,7 +1,8 @@
-"""The catalog is the same list the parser uses."""
+"""Compare emitted catalog commands with the live parser, including nested commands."""
 
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import sys
@@ -10,12 +11,34 @@ import unittest
 from pathlib import Path
 
 from app.commands.catalog import payload
+from app.commands.dispatch import build_parser
 from app.commands.surface import command_list
 from tests.support import ROOT, run
 
 
 class CatalogTest(unittest.TestCase):
+    def assert_catalog_paths(self, parser: argparse.ArgumentParser, node: dict) -> None:
+        # argparse exposes no public iterator over registered subparsers.
+        children = {
+            name: child
+            for action in parser._actions
+            if isinstance(action, argparse._SubParsersAction)
+            for name, child in action.choices.items()
+        }
+        self.assertCountEqual(
+            [item["name"] for item in node["commands"]], children.keys(), f"catalog commands under {parser.prog}"
+        )
+        for item in node["commands"]:
+            self.assert_catalog_paths(children[item["name"]], item)
+
     def test_catalog_matches_the_command_list(self) -> None:
+        result = run([sys.executable, "-m", "app", "--output", "json", "catalog"], ROOT)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        envelope = json.loads(result.stdout)
+        self.assertEqual(envelope["status"], "success")
+        self.assertEqual(envelope["command"], "catalog")
+        self.assert_catalog_paths(build_parser("demo", command_list()), envelope["data"])
+
         body = payload()
         self.assertEqual([item["name"] for item in body["commands"]], [item.name for item in command_list()])
         proc = run([sys.executable, "-m", "app", "--help"], ROOT)
@@ -24,6 +47,14 @@ class CatalogTest(unittest.TestCase):
             self.assertIn(command.name, proc.stdout)
         for flag in body["global_flags"]:
             self.assertCountEqual(["long", "required", "takes_value", "description"], flag.keys())
+
+    def test_missing_catalog_command_is_rejected(self) -> None:
+        parser = build_parser("demo", command_list())
+        body = payload()
+        body["commands"] = [c for c in body["commands"] if c["name"] != "catalog"]
+        with self.assertRaisesRegex(AssertionError, "'catalog'"):
+            self.assert_catalog_paths(parser, body)
+        self.assert_catalog_paths(parser, payload())
 
     def test_optional_fields_are_omitted(self) -> None:
         update = next(item for item in payload()["commands"] if item["name"] == "update")
