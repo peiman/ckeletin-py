@@ -64,11 +64,12 @@ CLAIMS: dict[str, dict] = {
     ),
     "CKSPEC-AGENT-006": claim(
         "test",
-        "app/commands/catalog.py::payload and app/commands/dispatch.py::build_parser use app/commands/surface.py::command_list. The test compares emitted JSON commands recursively with registered subparsers.",
-        "Flag completeness needs separate evidence. The catalog omits optional exclusive_groups and value_count. Flag relationships and total positional counts remain unknown to callers.",
+        "app/commands/catalog.py::payload and app/commands/dispatch.py::build_parser use app/commands/surface.py::command_list. The test compares emitted paths with the live parser, including each visible long flag, its requiredness and whether it takes a value.",
+        "Aliases and flag combinations need separate evidence. The catalog omits optional exclusive_groups and value_count. Flag relationships and total positional counts remain unknown to callers.",
         ["app/commands/catalog.py::payload", "tests/test_catalog.py::CatalogTest.test_catalog_matches_the_command_list"],
         ["tests/test_catalog.py::CatalogTest.test_catalog_matches_the_command_list",
-         "tests/test_catalog.py::CatalogTest.test_missing_catalog_command_is_rejected"],
+         "tests/test_catalog.py::CatalogTest.test_missing_catalog_command_is_rejected",
+         "tests/test_catalog.py::CatalogTest.test_catalog_flag_belongs_to_its_command"],
     ),
     "CKSPEC-AGENT-007": claim(
         "script",
