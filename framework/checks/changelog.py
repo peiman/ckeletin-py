@@ -13,7 +13,10 @@ def find_changelog_violations(root: Path) -> list[str]:
     path = root / "CHANGELOG.md"
     if not path.is_file():
         return ["CHANGELOG.md is missing"]
-    text = path.read_text(encoding="utf-8")
+    try:
+        text = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return ["Cannot read CHANGELOG.md as UTF-8"]
     violations: list[str] = []
     if "## [Unreleased]" not in text:
         violations.append("CHANGELOG.md has no [Unreleased] section")

@@ -1,4 +1,4 @@
-"""Conformance mapping for spec 0.19.0. The report is generated from this table."""
+"""Conformance mapping for spec 0.20.0. The report is generated from this table."""
 
 from __future__ import annotations
 
@@ -136,7 +136,7 @@ CLAIMS: dict[str, dict] = {
     "CKSPEC-CL-001": claim(
         "script",
         "CHANGELOG.md is at the repository root. framework/checks/changelog.py::find_changelog_violations requires the file.",
-        "The checker requires the file. It does not judge the importance of each entry.",
+        "The checker rejects a missing root file even if docs contains another changelog. Whether maintainers treat the root history as authoritative requires separate evidence.",
         ["framework/checks/changelog.py::find_changelog_violations"],
         ["tests/test_docs.py::DocsTest.test_changelog_missing"],
     ),
