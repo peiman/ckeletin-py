@@ -1,8 +1,8 @@
 {
   "scope": "declarations",
-  "spec_sha256": "dd8a9ac83509bee12ed2d221b4acb3ce411b4d2d61e5700b4c1e07c20e7f0806",
+  "spec_sha256": "551ed4480cbd63098eb59040a9a38bf01ad7043d6139e336d2ae86a8e8dd66c1",
   "implementation": "ckeletin-py",
-  "spec_version": "0.19.0",
+  "spec_version": "0.20.0",
   "requirements": {
     "CKSPEC-AGENT-001": {
       "checks": [
@@ -719,7 +719,7 @@
       "signals": [
         "review-enforcement"
       ],
-      "reason": "review whether stronger enforcement than script is feasible. The checker requires the file. It does not judge the importance of each entry."
+      "reason": "review whether stronger enforcement than script is feasible. The checker rejects a missing root file even if docs contains another changelog. Whether maintainers treat the root history as authoritative requires separate evidence."
     },
     {
       "id": "CKSPEC-CL-002",

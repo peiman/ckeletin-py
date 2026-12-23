@@ -172,7 +172,21 @@ class DocsTest(unittest.TestCase):
 
     def test_changelog_missing(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
-            self.assertEqual(find_changelog_violations(Path(tmp)), ["CHANGELOG.md is missing"])
+            root = Path(tmp)
+            missing = ["CHANGELOG.md is missing"]
+            self.assertEqual(find_changelog_violations(root), missing)
+            nested = root / "docs" / "CHANGELOG.md"
+            nested.parent.mkdir()
+            nested.write_text(GOOD_CHANGELOG, encoding="utf-8")
+            self.assertEqual(find_changelog_violations(root), missing)
+            (root / "CHANGELOG.md").write_text(GOOD_CHANGELOG, encoding="utf-8")
+            self.assertEqual(find_changelog_violations(root), [])
+
+    def test_changelog_unreadable(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "CHANGELOG.md").write_bytes(b"\xff")
+            self.assertEqual(find_changelog_violations(root), ["Cannot read CHANGELOG.md as UTF-8"])
 
     def test_keep_a_changelog_wording(self) -> None:
         text = GOOD_CHANGELOG.replace("Keep a Changelog", "a list")
