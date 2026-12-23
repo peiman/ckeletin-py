@@ -61,10 +61,10 @@ def command_list() -> tuple[Command, ...]:
             "Replace the framework tree",
             run_update,
             (
-                Flag("--ref", False, True, description="upstream ref"),
+                Flag("--ref", False, True, description="upstream ref (default HEAD)"),
                 Flag("--upstream", True, True, description="upstream repository"),
-                Flag("--dry-run", False, False),
-                Flag("--check", False, False, description="check the candidate in a temporary project"),
+                Flag("--dry-run", False, False, description="show differences without testing or installing"),
+                Flag("--check", False, False, description="test in a temporary project without installing (use separately from --dry-run)"),
                 Flag("--discard", False, False, description="discard a committed local difference"),
             ),
         ),

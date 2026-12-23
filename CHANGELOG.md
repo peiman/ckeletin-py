@@ -29,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Framework updates refuse the reference implementation and reject combining `--dry-run` with `--check` so a requested compatibility check cannot be silently skipped.
 - The guide check catches direct provider instructions beside a file reference and accepts neutral text such as `nextCursor`. Other wording still needs review.
 
 - `check` reports a missing, blank or unreadable `AGENTS.md` and accepts different heading names. Guide accuracy and usefulness still need review.

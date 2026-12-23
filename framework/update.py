@@ -21,6 +21,8 @@ require_python(cli=__name__ == "__main__")
 
 import tomllib
 
+from framework.project import is_reference
+
 REWRITTEN_NAMES: frozenset[str] = frozenset()
 IMPORTED = ".ckeletin-imported"
 # Immutable file set. A changed set needs its own record format so that an
@@ -316,6 +318,14 @@ def perform(
     before = _version_of(local)
     if not local.is_dir():
         return UpdateResult(before, before, False, True, False, "", "framework tree is missing")
+
+    if dry_run and compatibility:
+        return UpdateResult(before, before, False, True, False, "", "choose --dry-run or --check, not both")
+    try:
+        if is_reference(project):
+            return UpdateResult(before, before, False, True, False, "", "cannot update the reference implementation")
+    except (OSError, ValueError) as exc:
+        return UpdateResult(before, before, False, True, False, "", f"invalid project identity: {exc}")
 
     pin = project / IMPORTED
     state = _git(project, "status", "--porcelain", "--", IMPORTED)

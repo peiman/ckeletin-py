@@ -10,9 +10,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from app.commands.catalog import payload
+from app.commands.catalog import _flag, payload
 from app.commands.dispatch import build_parser
-from app.commands.surface import command_list
+from app.commands.surface import Flag, command_list
 from tests.support import ROOT, run
 
 
@@ -94,7 +94,8 @@ class CatalogTest(unittest.TestCase):
     def test_optional_fields_are_omitted(self) -> None:
         update = next(item for item in payload()["commands"] if item["name"] == "update")
         dry = next(flag for flag in update["flags"] if flag["long"] == "dry-run")
-        self.assertNotIn("description", dry)
+        self.assertNotIn("description", _flag(Flag("--quiet", False, False)))
+        self.assertIn("without testing", dry["description"])
         self.assertNotIn("short", dry)
         self.assertFalse(dry["takes_value"])
         self.assertEqual(update["commands"], [])
