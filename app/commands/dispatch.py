@@ -25,9 +25,9 @@ def build_parser(name, commands):
         for flag in command.flags:
             dest = flag.long.lstrip("-").replace("-", "_")
             if flag.takes_value:
-                command_parser.add_argument(flag.long, dest=dest, required=flag.required)
+                command_parser.add_argument(flag.long, dest=dest, required=flag.required, help=flag.description)
             else:
-                command_parser.add_argument(flag.long, dest=dest, action="store_true")
+                command_parser.add_argument(flag.long, dest=dest, action="store_true", help=flag.description)
     return parser
 
 

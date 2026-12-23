@@ -43,6 +43,29 @@ def full_candidate(upstream: Path) -> None:
 
 
 class UpdateFlowTest(unittest.TestCase):
+    def test_reference_cannot_import_even_a_valid_update(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            project, upstream = base_pair(Path(tmp))
+            identity = project / "ckeletin-project.toml"
+            identity.write_text('role = "implementation"\nname = "ckeletin-py"\n')
+            for options in ({}, {"discard": True}, {"compatibility": True}, {"dry_run": True}):
+                result = perform(project, upstream, **options)
+                self.assertTrue(result.stopped)
+                self.assertIn("reference", result.message)
+                self.assertFalse((project / ".ckeletin-imported").exists())
+                self.assertEqual((project / "framework/marker.py").read_text(), "base\n")
+            identity.write_text('role = "derived"\nname = "ckeletin-py"\n')
+            self.assertTrue(perform(project, upstream).kept)
+
+    def test_dry_run_cannot_silently_skip_a_requested_check(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            project, upstream = base_pair(Path(tmp))
+            result = perform(project, upstream, dry_run=True, compatibility=True)
+            self.assertTrue(result.stopped)
+            self.assertIn("--dry-run", result.message)
+            self.assertIn("--check", result.message)
+            self.assertFalse((project / ".ckeletin-imported").exists())
+
     def test_runtime_update_keeps_checks_external_and_protects_the_installed_tree(self):
         with tempfile.TemporaryDirectory() as tmp:
             project, upstream = base_pair(Path(tmp))
