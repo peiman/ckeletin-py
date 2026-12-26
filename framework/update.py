@@ -130,6 +130,9 @@ def _copy_input(path: Path, dest: Path) -> None:
         raise ValueError(f"linked or nested repository input: {path}")
     if path.is_file():
         shutil.copyfile(path, dest)
+        if sys.platform != "win32":
+            # A gate may select helpers by execute permission. Omit special mode bits.
+            dest.chmod(path.stat().st_mode & 0o777)
     elif path.is_dir():
         dest.mkdir()
         for child in path.iterdir():
