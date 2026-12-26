@@ -221,6 +221,38 @@ class UpdateFlowTest(unittest.TestCase):
             self.assertFalse((project / "app").exists())
             self.assertEqual((project / "framework/marker.py").read_text(), "new\n")
 
+    @unittest.skipUnless(os.name == "posix", "POSIX file permissions")
+    def test_preview_preserves_the_executable_policy_and_plain_data(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            project, upstream = base_pair(Path(tmp))
+            (project / "ckeletin-project.toml").write_text(
+                '[compatibility]\nsource = "app"\nmodule = "app"\ninputs = ["tools"]\n'
+            )
+            (project / "app/__main__.py").write_text(
+                "import os, subprocess\n"
+                "from pathlib import Path\n"
+                "assert Path('framework/VERSION').read_text().strip() == '0.2.0'\n"
+                "assert not os.access('tools/data', os.X_OK)\n"
+                "if os.access('tools/policy', os.X_OK):\n"
+                "    subprocess.run(['tools/policy'], check=True)\n"
+            )
+            policy = project / "tools/policy"
+            policy.parent.mkdir()
+            policy.write_text("#!/bin/sh\necho 'project veto' >&2\nexit 1\n")
+            policy.chmod(0o750)
+            data = policy.with_name("data")
+            data.write_bytes(policy.read_bytes())
+            data.chmod(0o640)
+            for preview in (True, False):
+                result = perform(project, upstream, compatibility=preview)
+                self.assertTrue(result.stopped, result.message)
+                self.assertIn("project veto", result.message)
+                self.assertEqual((project / "framework/marker.py").read_text(), "base\n")
+                self.assertEqual(policy.stat().st_mode & 0o777, 0o750)
+                self.assertEqual(data.stat().st_mode & 0o777, 0o640)
+            policy.chmod(0o640)
+            self.assertTrue(perform(project, upstream).kept)
+
     def test_preview_uses_only_declared_inputs_from_working_copy(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             project, upstream = base_pair(Path(tmp))
