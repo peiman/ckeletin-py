@@ -71,7 +71,9 @@ def _run_coverage(root: Path) -> list[str]:
         "-m",
         "pytest",
     ]
-    run = subprocess.run(command, cwd=root, env=env, capture_output=True, text=True, check=False)
+    with tempfile.TemporaryDirectory() as state:
+        env["LOCALAPPDATA" if os.name == "nt" else "XDG_STATE_HOME"] = state
+        run = subprocess.run(command, cwd=root, env=env, capture_output=True, text=True, check=False)
     if run.returncode != 0:
         return [(run.stderr or run.stdout).strip() or "tests failed under coverage"]
     report = subprocess.run(

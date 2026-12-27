@@ -83,6 +83,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- CLI audit logs default to per-user, per-application state. Existing logs stay where they are. Set `CKELETIN_APP_LOG_FILE` to choose an explicit file. A late write or close failure preserves the delivered result and reports the audit failure on stderr with a nonzero exit.
+
 - The conformance report targets spec 0.20.0. CL-001 separates the root changelog check from the review of which history maintainers treat as authoritative.
 
 - The catalog omits the optional `exclusive_groups` and `value_count` fields. Callers cannot infer flag relationships or total positional counts from their absence.

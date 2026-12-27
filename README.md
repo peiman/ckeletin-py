@@ -153,6 +153,31 @@ from the recorded revision and commit the migration before updating.
 The updated preview checks that the candidate can read every declared
 project option, even when the catalog command never uses it.
 
+### Find the audit log
+
+For a project named `demo`, look in `$XDG_STATE_HOME/demo/logs/app.log`
+(default `~/.local/state/demo/logs/app.log`) or
+`%LOCALAPPDATA%/demo/logs/app.log` on Windows. The name comes from the
+project beside the framework. Two installations with the same name share
+that location. On POSIX, new files use mode `0600` and new log directories
+use `0700`. Windows uses the user profile's inherited permissions.
+
+To choose a different file, set `CKELETIN_APP_LOG_FILE`, supply
+`app.log_file` in the `[options]` table of `--config`, or set it in the
+project's `[defaults]`, in that order of precedence. Explicit relative
+paths still resolve from the working directory. Existing files at explicit
+paths keep their permissions. Updating the framework leaves old logs in
+place. Review who can read them.
+
+The new updater and test runner isolate their default audit locations.
+During the first upgrade an older updater may still record its catalog
+probe in the new log. Explicit log overrides also apply to preview commands.
+
+Parser help and usage errors leave the log untouched. If opening it fails,
+the command returns an error. If the audit write or close fails after
+output, stdout retains the original result, stderr warns and the process
+exits nonzero. Check whether a change took effect before retrying it.
+
 ### Update the framework
 
 Point `--upstream` at a local source checkout that contains the recorded revision. Preview with `python -m app update --upstream PATH --check` and apply with `python -m app update --upstream PATH`. Review and commit the updated framework and import record together. Repeating that revision leaves both in place.
