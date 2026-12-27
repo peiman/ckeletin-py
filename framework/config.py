@@ -1,8 +1,9 @@
-"""The only config registry. Call sites pass these names, not string literals."""
+"""Framework keys and per-project options are combined once per load."""
 
 from __future__ import annotations
 
 import os
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -23,6 +24,7 @@ REGISTRY: dict[str, str] = {
 }
 
 ENV_PREFIX = "CKELETIN_"
+_CONTROL_VARIABLES = {"CKELETIN_NO_UPDATE_NOTICE", "CKELETIN_REQUIRE_REFERENCE", "CKELETIN_COVERAGE_CHILD"}
 
 
 def get(key: str) -> str:
@@ -37,32 +39,56 @@ def env_name(key: str) -> str:
     return ENV_PREFIX + key.upper().replace(".", "_")
 
 
-def _flatten(raw: dict, path: Path, table: str) -> dict[str, object]:
-    """Accept a quoted key or a single dotted key. TOML nests the dotted form."""
-    flat: dict[str, object] = {}
+def _read(path: Path) -> dict:
+    if not path.is_file():
+        return {}
+    return tomllib.loads(path.read_text(encoding="utf-8"))
+
+
+def _table(document: dict, table: str) -> dict[str, str]:
+    """Accept quoted or dotted keys, without silently overwriting aliases."""
+    raw = document.get(table, {})
+    if not isinstance(raw, dict):
+        raise KeyError(f"[{table}] must be a table")
+    flat: dict[str, str] = {}
     for key, value in raw.items():
-        if isinstance(value, dict):
-            for child, inner in value.items():
-                if isinstance(inner, dict):
-                    raise KeyError(f"{path}: [{table}] values must be scalars")
-                flat[f"{key}.{child}"] = inner
-            continue
-        flat[str(key)] = value
+        if table == "project_options" and value == {}:
+            raise KeyError(f"[{table}] values must be scalars: {key}")
+        entries = value.items() if isinstance(value, dict) else [(None, value)]
+        for child, item in entries:
+            name = key if child is None else f"{key}.{child}"
+            if name in flat:
+                raise KeyError(f"duplicate config key: {name}")
+            if isinstance(item, dict) or (table == "project_options" and isinstance(item, list)):
+                raise KeyError(f"[{table}] values must be scalars: {name}")
+            flat[name] = str(item)
     return flat
 
 
-def _table(path: Path, table: str) -> dict[str, str]:
-    if not path.is_file():
-        return {}
-    loaded = tomllib.loads(path.read_text(encoding="utf-8"))
-    raw = loaded.get(table, {})
-    if not isinstance(raw, dict):
-        raise KeyError(f"{path}: [{table}] must be a table")
-    flat = _flatten(raw, path, table)
-    unknown = sorted(set(flat) - set(REGISTRY))
+def project_options(project: dict) -> dict[str, str]:
+    """Return only the option defaults declared by this project."""
+    options = _table(project, "project_options")
+    names = {env_name(key): key for key in REGISTRY}
+    for key in options:
+        if not re.fullmatch(r"[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)?", key):
+            raise KeyError(f"invalid project option: {key}")
+        if key in REGISTRY:
+            raise KeyError(f"framework option {key} belongs in [defaults]")
+        env = env_name(key)
+        if env in _CONTROL_VARIABLES:
+            raise KeyError(f"{env} is reserved for the framework")
+        if env in names:
+            raise KeyError(f"{key} and {names[env]} both use {env}")
+        names[env] = key
+    return options
+
+
+def _overrides(document: dict, table: str, known: dict[str, str]) -> dict[str, str]:
+    values = _table(document, table)
+    unknown = sorted(values.keys() - known.keys())
     if unknown:
         raise KeyError(f"unknown config key: {unknown[0]}")
-    return {str(key): str(value) for key, value in flat.items()}
+    return values
 
 
 @dataclass(frozen=True)
@@ -71,7 +97,7 @@ class Settings:
     values: dict[str, str]
 
     def value(self, key: str) -> str:
-        if key not in REGISTRY:
+        if key not in self.values:
             raise KeyError(f"unknown config key: {key}")
         return self.values[key]
 
@@ -79,10 +105,11 @@ class Settings:
 def load(root: Path, *, output: str | None = None, config_path: Path | None = None) -> Settings:
     """flag > environment > project config file > project default > framework default."""
     root = root.resolve()
-    values = dict(REGISTRY)
-    values.update(_table(root / "ckeletin-project.toml", "defaults"))
+    project = _read(root / "ckeletin-project.toml")
+    values = REGISTRY | _overrides(project, "defaults", REGISTRY)
+    values.update(project_options(project))
     if config_path is not None:
-        values.update(_table(Path(config_path), "options"))
+        values.update(_overrides(_read(Path(config_path)), "options", values))
     return _apply_overrides(root, values, output)
 
 
@@ -92,7 +119,7 @@ def error_settings(root: Path, *, output: str | None) -> Settings:
 
 
 def _apply_overrides(root: Path, values: dict[str, str], output: str | None) -> Settings:
-    for key in REGISTRY:
+    for key in values:
         env = os.environ.get(env_name(key))
         if env is not None:
             values[key] = env

@@ -123,6 +123,38 @@ argument shape unspecified.
 
 The catalog names the project `demo`. Initialize version control in the project and commit the files, including `.ckeletin-imported`. It records the source revision for the first update.
 
+### Add an application setting
+
+Declare the key and its default together in `ckeletin-project.toml`. Leave
+`framework/config.py` unchanged so the next update can replace it safely.
+
+```toml
+[project_options]
+app.region = "north"
+```
+
+Read `settings.value("app.region")` in a command and pass the result to
+business logic. To try it from the project root, run
+`python -c 'from pathlib import Path; from framework.config import load; print(load(Path.cwd()).value("app.region"))'`.
+It prints `north`. An `[options]` entry in a file passed with `--config`
+overrides the default. The environment variable `CKELETIN_APP_REGION`
+takes precedence over both.
+
+Use lowercase letters, digits and underscores with at most one dot. Start
+each part with a letter. Values are TOML scalars read as strings. Each key
+must have its own environment variable. Keep `[defaults]` for overriding
+existing framework keys such as `app.message`. Unknown overrides fail.
+
+For an older project, update the framework before using this table. If
+you already added keys to `framework/config.py`, save your changes, move
+the declarations to the project file and migrate imports to
+`settings.value(...)` in a working copy. Restore the original framework
+from the recorded revision and commit the migration before updating.
+The updated preview checks that the candidate can read every declared
+project option, even when the catalog command never uses it.
+
+### Update the framework
+
 Point `--upstream` at a local source checkout that contains the recorded revision. Preview with `python -m app update --upstream PATH --check` and apply with `python -m app update --upstream PATH`. Review and commit the updated framework and import record together. Repeating that revision leaves both in place.
 
 The default preview compiles `app/` with the candidate framework and runs

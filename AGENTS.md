@@ -49,7 +49,7 @@ only `tests/test_docs.py` can miss a regression elsewhere.
 ## Conventions
 
 - Write the failing test first. The test and the implementation land together.
-- Config keys live in `framework/config.py`. Call sites pass those names.
+- Declare application keys and their defaults in `[project_options]` in `ckeletin-project.toml`. Read them with `settings.value("app.region")` in commands. Keep framework keys in `framework/config.py` and override their defaults in `[defaults]`.
 - Business logic returns values. `framework/output.py` writes stdout, stderr, and the audit log.
 - `--output text` and `--output json` select the user-facing stream. The flag beats the environment, which beats the project config file, which beats the project default, which beats the framework default.
 - Do not import a mock generator in tests.

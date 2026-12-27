@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Applications can declare their own settings in `[project_options]` in `ckeletin-project.toml`. The keys and defaults survive framework updates.
+
 - New projects can declare ordered positional arguments on a command. The parser and JSON catalog share the names, required arguments and choices.
 
 - The external package checker can check declared source locations with `--layout`. Its JSON identifies the package and import boundary, and reports missing and unexpected locations separately.

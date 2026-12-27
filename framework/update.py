@@ -21,6 +21,7 @@ require_python(cli=__name__ == "__main__")
 
 import tomllib
 
+from framework.config import project_options
 from framework.project import is_reference
 
 REWRITTEN_NAMES: frozenset[str] = frozenset()
@@ -65,6 +66,7 @@ class _Preview:
     gates: list[_Gate]
     inputs: list[str]
     repository_inputs: list[str]
+    project_keys: tuple[str, ...]
     installation: str = ""
 
 
@@ -92,10 +94,14 @@ def _consumer(project: Path) -> _Preview:
     """Read the consumer's gates and their working inputs, never the candidate's."""
     config = project / "ckeletin-project.toml"
     settings = tomllib.loads(config.read_text(encoding="utf-8")) if config.is_file() else {}
+    try:
+        keys = tuple(project_options(settings))
+    except KeyError as exc:
+        raise ValueError(exc.args[0]) from exc
     entry = settings.get("compatibility")
     if entry is None:
         default = _Gate("app", ["--output", "json", "catalog"])
-        return _Preview("app", [default] if (project / "app/__main__.py").is_file() else [], [], [])
+        return _Preview("app", [default] if (project / "app/__main__.py").is_file() else [], [], [], keys)
 
     allowed = {"source", "module", "args", "inputs", "gates", "repository_inputs", "installation"}
     if not isinstance(entry, dict) or set(entry) - allowed:
@@ -120,7 +126,7 @@ def _consumer(project: Path) -> _Preview:
     installation = entry.get("installation", "")
     if "installation" in entry and installation not in ("runtime", "full"):
         raise ValueError("installation must be runtime or full")
-    return _Preview(source, gates, inputs, siblings, installation)
+    return _Preview(source, gates, inputs, siblings, keys, installation)
 
 
 def _copy_input(path: Path, dest: Path) -> None:
@@ -441,6 +447,22 @@ def perform(
     return UpdateResult(before, after, True, False, discarded, difference, message, target_revision, previous)
 
 
+# Older frameworks may ignore the whole table and still pass the catalog gate.
+_CHECK_OPTIONS = """
+import sys
+from pathlib import Path
+root = Path.cwd()
+sys.path.insert(0, str(root))
+from framework.config import load
+try:
+    settings = load(root)
+    for key in sys.argv[1:]:
+        settings.value(key)
+except KeyError as exc:
+    raise SystemExit(exc.args[0]) from None
+"""
+
+
 # -I ignores PYTHONPATH and user site packages. Keep installed dependencies,
 # but require the selected entry point to resolve inside the disposable copy.
 _RUN_PREVIEW = """
@@ -489,6 +511,8 @@ def _check_candidate(project: Path, preview: Path, plan: _Preview | None = None)
         for name in plan.inputs:
             _copy_input(project / name, preview / name)
         commands = [("compile", preview, ["-m", "compileall", "-q", source, "framework"])]
+        if plan.project_keys:
+            commands.append(("project options", preview, ["-c", _CHECK_OPTIONS, *plan.project_keys]))
         for index, gate in enumerate(plan.gates, 1):
             cwd = preview.parent if gate.cwd == "repository" else preview
             commands.append((f"gate {index} ({gate.module}, {gate.cwd})", cwd,

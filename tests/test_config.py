@@ -30,6 +30,45 @@ class ConfigTest(unittest.TestCase):
                 flagged = load(root, output="json", config_path=config)
                 self.assertEqual(flagged.value(KEY_APP_OUTPUT_FORMAT), "json")
 
+    def test_project_options_are_local_and_accept_overrides(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp, temporary_env(CKELETIN_APP_REGION=None):
+            root = Path(tmp)
+            (root / "ckeletin-project.toml").write_text(
+                '[project_options]\napp.region = "north"\n', encoding="utf-8"
+            )
+            config = root / "opt.toml"
+            config.write_text('[options]\n"app.region" = "south"\n', encoding="utf-8")
+            self.assertEqual(load(root).value("app.region"), "north")
+            self.assertEqual(load(root, config_path=config).value("app.region"), "south")
+            with temporary_env(CKELETIN_APP_REGION="west"):
+                self.assertEqual(load(root, config_path=config).value("app.region"), "west")
+            with self.assertRaisesRegex(KeyError, "unknown config key: app.region"):
+                load(root / "other").value("app.region")
+            config.write_text('[options]\napp.regoin = "east"\n', encoding="utf-8")
+            with self.assertRaisesRegex(KeyError, "unknown config key: app.regoin"):
+                load(root, config_path=config)
+
+    def test_ambiguous_or_invalid_project_options_fail(self) -> None:
+        cases = [
+            ('app.message = "shadow"', "app.message"),
+            ('app.log_file = "shadow"', "app.log_file"),
+            ('app.output_format = "json"', "app.output_format"),
+            ('app.region = "a"\n"app.region" = "b"', "app.region"),
+            ('app.region = "a"\napp_region = "b"', "CKELETIN_APP_REGION"),
+            ('"bad key" = "a"', "bad key"),
+            ('app.region = ["a"]', "scalar"),
+            ('app = {}', "scalar"),
+            ('no.update_notice = 1', "CKELETIN_NO_UPDATE_NOTICE"),
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for entry, reason in cases:
+                with self.subTest(entry=entry), self.assertRaisesRegex(KeyError, reason):
+                    (root / "ckeletin-project.toml").write_text(
+                        f"[project_options]\n{entry}\n", encoding="utf-8"
+                    )
+                    load(root)
+
     def test_unknown_project_default_fails(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
