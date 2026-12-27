@@ -36,6 +36,8 @@ class ScaffoldTest(unittest.TestCase):
             readme = (dest / "README.md").read_text(encoding="utf-8")
             self.assertIn("Built with ckeletin-py", readme)
             for guide in (readme, (dest / "AGENTS.md").read_text(encoding="utf-8")):
+                self.assertIn("[project_options]", guide)
+                self.assertIn('settings.value("app.region")', guide)
                 self.assertIn("Python 3.11 or newer", guide)
                 self.assertIn("python -B -S -m framework", guide)
             self.assertIn("https://github.com/peiman/ckeletin-py", readme)

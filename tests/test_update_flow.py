@@ -11,7 +11,8 @@ import unittest
 from pathlib import Path
 
 from framework.update import REWRITTEN_NAMES, _check_candidate, perform, replace_framework, tree_diff
-from tests.support import commit_all, git_init
+from framework.scaffold import init_project
+from tests.support import commit_all, copy_project, git_init, run, temporary_env
 
 
 def base_pair(tmp: Path) -> tuple[Path, Path]:
@@ -43,6 +44,70 @@ def full_candidate(upstream: Path) -> None:
 
 
 class UpdateFlowTest(unittest.TestCase):
+    def test_project_option_survives_preview_and_real_update(self):
+        with tempfile.TemporaryDirectory() as tmp, temporary_env(CKELETIN_APP_REGION=None):
+            upstream, project = Path(tmp) / "up", Path(tmp) / "demo"
+            copy_project(upstream)
+            git_init(upstream)
+            commit_all(upstream, "baseline")
+            init_project(upstream, project, "demo")
+            config = project / "ckeletin-project.toml"
+            with config.open("a", encoding="utf-8") as handle:
+                handle.write('\n[project_options]\napp.region = "north"\n')
+            # The default gate runs catalog. Only hello needs this setting.
+            entry = project / "app/commands/hello.py"
+            entry.write_text(
+                'from framework.output import render\n'
+                'def run(settings, ns):\n'
+                '    region = settings.value("app.region")\n'
+                '    return render(command="hello", data=region, text=region, settings=settings)\n',
+                encoding="utf-8",
+            )
+            git_init(project)
+            commit_all(project, "read the project option")
+            pin = project / ".ckeletin-imported"
+            original = pin.read_bytes()
+            protected = (config.read_bytes(), entry.read_bytes())
+            # A future framework claiming our name must fail before installation.
+            registry = upstream / "framework/config.py"
+            clean = registry.read_bytes()
+            with registry.open("a", encoding="utf-8") as handle:
+                handle.write('\nREGISTRY["app.region"] = "conflict"\n')
+            commit_all(upstream, "claim the project key")
+            for preview in (True, False):
+                refusal = perform(project, upstream, compatibility=preview)
+                self.assertTrue(refusal.stopped)
+                self.assertIn("framework option app.region", refusal.message)
+                self.assertEqual(pin.read_bytes(), original)
+                self.assertEqual((project / "framework/config.py").read_bytes(), clean)
+            # An older candidate can load the file yet silently ignore the table.
+            registry.write_bytes(clean + b'\n_original = load\n'
+                                 b'def load(*args, **kwargs):\n'
+                                 b'    result = _original(*args, **kwargs)\n'
+                                 b'    result.values.pop("app.region", None)\n'
+                                 b'    return result\n')
+            commit_all(upstream, "ignore application options")
+            refusal = perform(project, upstream)
+            self.assertTrue(refusal.stopped, refusal.message)
+            self.assertIn("app.region", refusal.message)
+            self.assertEqual(pin.read_bytes(), original)
+            registry.write_bytes(clean)
+            marker = upstream / "framework/updated.py"
+            marker.write_text("# new revision\n", encoding="utf-8")
+            commit_all(upstream, "next framework")
+            for stage in ("baseline", "preview", "install"):
+                with self.subTest(stage=stage):
+                    if stage != "baseline":
+                        result = perform(project, upstream, compatibility=stage == "preview")
+                        self.assertFalse(result.stopped, result.message)
+                        self.assertEqual(result.kept, stage == "install")
+                    self.assertEqual((project / "framework/updated.py").exists(), stage == "install")
+                    self.assertEqual(pin.read_bytes() == original, stage != "install")
+                    self.assertEqual((config.read_bytes(), entry.read_bytes()), protected)
+                    command = run([sys.executable, "-m", "app", "--output", "text", "hello"], project)
+                    self.assertEqual(command.returncode, 0, command.stderr)
+                    self.assertEqual(command.stdout.strip(), "north")
+
     def test_reference_cannot_import_even_a_valid_update(self):
         with tempfile.TemporaryDirectory() as tmp:
             project, upstream = base_pair(Path(tmp))

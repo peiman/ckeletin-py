@@ -76,7 +76,8 @@ Use {PYTHON_REQUIREMENT}. Run `python -B -S -m framework` before installing depe
 
 ## Conventions
 
-- Config keys come from `framework/config.py`.
+- Declare application settings in `[project_options]` in `ckeletin-project.toml`. For example, add `app.region = "north"` and read `settings.value("app.region")` in the command.
+- Use `[defaults]` to override existing framework keys. Keep `framework/config.py` unchanged.
 - Business logic does not print.
 
 ## Troubleshooting
@@ -117,6 +118,10 @@ def init_project(source: Path, dest: Path, name: str) -> list[str]:
     (dest / "README.md").write_text(
         f"# {name}\n\nApplication code lives in `app/`. The framework lives in `framework/`.\n\n"
         f"Use {PYTHON_REQUIREMENT}. Run `python -B -S -m framework` before installing dependencies.\n\n"
+        "## Add an application setting\n\n"
+        "Add this table to `ckeletin-project.toml` and read `settings.value(\"app.region\")` in a command. "
+        "Use `[defaults]` for existing framework keys. Updates replace `framework/config.py`.\n\n"
+        '```toml\n[project_options]\napp.region = "north"\n```\n\n'
         "[![Built with ckeletin-py](https://raw.githubusercontent.com/peiman/ckeletin-py/main/logo/built-with-ckeletin-py.svg)](https://github.com/peiman/ckeletin-py)\n\n"
         "This credit can be removed.\n",
         encoding="utf-8",
