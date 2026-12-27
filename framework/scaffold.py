@@ -79,6 +79,7 @@ Use {PYTHON_REQUIREMENT}. Run `python -B -S -m framework` before installing depe
 - Declare application settings in `[project_options]` in `ckeletin-project.toml`. For example, add `app.region = "north"` and read `settings.value("app.region")` in the command.
 - Use `[defaults]` to override existing framework keys. Keep `framework/config.py` unchanged.
 - Business logic does not print.
+- Look for `{name}/logs/app.log` under the user state directory. Set `CKELETIN_APP_LOG_FILE` for an explicit path.
 
 ## Troubleshooting
 
@@ -122,6 +123,10 @@ def init_project(source: Path, dest: Path, name: str) -> list[str]:
         "Add this table to `ckeletin-project.toml` and read `settings.value(\"app.region\")` in a command. "
         "Use `[defaults]` for existing framework keys. Updates replace `framework/config.py`.\n\n"
         '```toml\n[project_options]\napp.region = "north"\n```\n\n'
+        "## Audit log\n\n"
+        f"Look for `{name}/logs/app.log` under `$XDG_STATE_HOME` (default `~/.local/state`) "
+        "or `%LOCALAPPDATA%` on Windows. Set `CKELETIN_APP_LOG_FILE` to choose another path. "
+        "If logging fails after output, verify the result before retrying.\n\n"
         "[![Built with ckeletin-py](https://raw.githubusercontent.com/peiman/ckeletin-py/main/logo/built-with-ckeletin-py.svg)](https://github.com/peiman/ckeletin-py)\n\n"
         "This credit can be removed.\n",
         encoding="utf-8",

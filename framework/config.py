@@ -91,14 +91,39 @@ def _overrides(document: dict, table: str, known: dict[str, str]) -> dict[str, s
     return values
 
 
+def _audit_defaults(root: Path, project: dict) -> tuple[str | None, str | None]:
+    """An invocation from another directory still belongs to the installed CLI."""
+    installed = Path(__file__).resolve().parents[1]
+    if root == Path.cwd() and root != installed:
+        project = _read(installed / "ckeletin-project.toml")
+    elif root != installed and not project.get("name"):
+        # Standalone, explicitly supplied workspaces keep their relative log.
+        return None, None
+    name = project.get("name")
+    if not isinstance(name, str) or not re.fullmatch(r"[A-Za-z0-9._-]+", name) or name in (".", ".."):
+        name = installed.name or "ckeletin-py"
+    return name, _overrides(project, "defaults", REGISTRY).get(KEY_APP_LOG_FILE)
+
+
+def _state_directory() -> Path:
+    variable = "LOCALAPPDATA" if os.name == "nt" else "XDG_STATE_HOME"
+    state = Path(os.environ.get(variable, ""))
+    if state.is_absolute():
+        return state
+    return Path.home() / ("AppData/Local" if os.name == "nt" else ".local/state")
+
+
 @dataclass(frozen=True)
 class Settings:
     root: Path
     values: dict[str, str]
+    audit_app: str | None = None
 
     def value(self, key: str) -> str:
         if key not in self.values:
             raise KeyError(f"unknown config key: {key}")
+        if key == KEY_APP_LOG_FILE and self.audit_app:
+            return str(_state_directory() / self.audit_app / self.values[key])
         return self.values[key]
 
 
@@ -106,23 +131,39 @@ def load(root: Path, *, output: str | None = None, config_path: Path | None = No
     """flag > environment > project config file > project default > framework default."""
     root = root.resolve()
     project = _read(root / "ckeletin-project.toml")
-    values = REGISTRY | _overrides(project, "defaults", REGISTRY)
-    values.update(project_options(project))
-    if config_path is not None:
-        values.update(_overrides(_read(Path(config_path)), "options", values))
-    return _apply_overrides(root, values, output)
+    defaults = _overrides(project, "defaults", REGISTRY)
+    app, log_file = _audit_defaults(root, project)
+    if app:
+        # A caller's project file must not redirect this application's audit.
+        defaults.pop(KEY_APP_LOG_FILE, None)
+        if log_file is not None:
+            defaults[KEY_APP_LOG_FILE] = log_file
+    values = REGISTRY | defaults | project_options(project)
+    options = _overrides(_read(Path(config_path)), "options", values) if config_path is not None else {}
+    values.update(options)
+    if KEY_APP_LOG_FILE in defaults or KEY_APP_LOG_FILE in options:
+        app = None
+    return _apply_overrides(root, values, output, app)
 
 
 def error_settings(root: Path, *, output: str | None) -> Settings:
-    """Use known overrides without re-reading a file that failed to load."""
-    return _apply_overrides(root.resolve(), dict(REGISTRY), output)
+    """Retain the application identity when an explicit config file fails."""
+    root = root.resolve()
+    try:
+        installed = Path(__file__).resolve().parents[1]
+        app, _ = _audit_defaults(installed, _read(installed / "ckeletin-project.toml"))
+    except (OSError, ValueError, KeyError):
+        app = installed.name or "ckeletin-py"
+    return _apply_overrides(root, dict(REGISTRY), output, app)
 
 
-def _apply_overrides(root: Path, values: dict[str, str], output: str | None) -> Settings:
+def _apply_overrides(root: Path, values: dict[str, str], output: str | None, app: str | None) -> Settings:
     for key in values:
         env = os.environ.get(env_name(key))
         if env is not None:
             values[key] = env
+            if key == KEY_APP_LOG_FILE:
+                app = None
     if output is not None:
         values[KEY_APP_OUTPUT_FORMAT] = output
-    return Settings(root=root, values=values)
+    return Settings(root=root, values=values, audit_app=app)

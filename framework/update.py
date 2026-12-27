@@ -7,6 +7,7 @@ does not rewrite paths.
 
 from __future__ import annotations
 
+import os
 import re
 import shutil
 import subprocess
@@ -517,13 +518,17 @@ def _check_candidate(project: Path, preview: Path, plan: _Preview | None = None)
             cwd = preview.parent if gate.cwd == "repository" else preview
             commands.append((f"gate {index} ({gate.module}, {gate.cwd})", cwd,
                              ["-c", _RUN_PREVIEW, str(preview), source, gate.module, *gate.args]))
-        for label, cwd, command in commands:
-            result = subprocess.run(
-                [sys.executable, "-I", *command], cwd=cwd, capture_output=True, text=True, check=False,
-            )
-            if result.returncode:
-                detail = (result.stderr or result.stdout).strip() or f"exit {result.returncode}"
-                return f"compatibility check failed: {label}: {detail}"
+        # Catalog and other preview commands must not enter the user's default history.
+        with tempfile.TemporaryDirectory() as state:
+            key = "LOCALAPPDATA" if os.name == "nt" else "XDG_STATE_HOME"
+            env = os.environ | {key: state}
+            for label, cwd, command in commands:
+                result = subprocess.run(
+                    [sys.executable, "-I", *command], cwd=cwd, env=env, capture_output=True, text=True, check=False,
+                )
+                if result.returncode:
+                    detail = (result.stderr or result.stdout).strip() or f"exit {result.returncode}"
+                    return f"compatibility check failed: {label}: {detail}"
     except (OSError, ValueError) as error:
         return f"compatibility check failed: {error}"
     return None
