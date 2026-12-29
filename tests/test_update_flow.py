@@ -89,6 +89,30 @@ class UpdateFlowTest(unittest.TestCase):
             repeat = follow(steps[1])
             self.assertEqual(repeat.returncode, 0, repeat.stdout + repeat.stderr)
 
+    def test_preview_refuses_loss_of_prefix_without_project_options(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            upstream, project = Path(tmp) / "up", Path(tmp) / "demo"
+            copy_project(upstream)
+            git_init(upstream)
+            commit_all(upstream, "baseline")
+            init_project(upstream, project, "demo")
+            git_init(project)
+            config = project / "ckeletin-project.toml"
+            config.write_text('env_prefix = "CEDAR_"\n' + config.read_text())
+            commit_all(project, "isolate settings")
+            registry = upstream / "framework/config.py"
+            clean = registry.read_text()
+            for body in ('return ENV_PREFIX', 'return "UNRELATED_"'):
+                registry.write_text(clean + f"\ndef environment_prefix(project):\n    {body}\n")
+                commit_all(upstream, "ignore application prefix")
+                result = perform(project, upstream)
+                self.assertTrue(result.stopped, result.message)
+                self.assertIn("env_prefix", result.message)
+            registry.write_text(clean + "\n# compatible revision\n")
+            commit_all(upstream, "honor application prefix")
+            result = perform(project, upstream)
+            self.assertTrue(result.kept, result.message)
+
     def test_project_option_survives_preview_and_real_update(self):
         with tempfile.TemporaryDirectory() as tmp, temporary_env(CKELETIN_APP_REGION=None):
             upstream, project = Path(tmp) / "up", Path(tmp) / "demo"

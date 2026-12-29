@@ -40,11 +40,14 @@ class ConformTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / ".coveragerc").write_text("[run]\nsource = sample\n")
-            (root / "sample.py").write_text("import os\nlog = os.environ.get('CKELETIN_APP_LOG_FILE')\n")
+            (root / "ckeletin-project.toml").write_text('env_prefix = "CEDAR_"\n')
+            (root / "sample.py").write_text(
+                "import os\nlog = os.environ.get('CEDAR_APP_LOG_FILE') or os.environ.get('CKELETIN_APP_LOG_FILE')\n"
+            )
             (root / "test_sample.py").write_text(
                 "import sample\ndef test_log():\n    assert sample.log is None\n"
             )
-            with temporary_env(CKELETIN_APP_LOG_FILE=str(root / "caller.log")):
+            with temporary_env(CKELETIN_APP_LOG_FILE="shared.log", CEDAR_APP_LOG_FILE="caller.log"):
                 self.assertEqual(coverage_failures(root), [])
 
     def test_exact_coverage_floor(self) -> None:

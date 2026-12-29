@@ -31,7 +31,7 @@ def build_parser(name, commands):
     return parser
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(argv: list[str] | None = None, *, root: Path | None = None) -> int:
     require_python(cli=True)
     import tomllib
     from framework.config import error_settings, load
@@ -40,9 +40,11 @@ def main(argv: list[str] | None = None) -> int:
 
     from app.commands.surface import command_list
 
+    # Project metadata follows the loaded app. Explicit paths stay caller-relative.
+    root = Path(__file__).resolve().parents[2] if root is None else root.resolve()
     argv = list(sys.argv[1:] if argv is None else argv)
     try:
-        name = read_identity(Path.cwd()).name or REFERENCE_NAME
+        name = read_identity(root).name or REFERENCE_NAME
     except (OSError, tomllib.TOMLDecodeError):
         name = REFERENCE_NAME
     commands = command_list()
@@ -54,10 +56,10 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("a command is required")
     config_path = Path(namespace.config) if namespace.config else None
     try:
-        settings = load(Path.cwd(), output=namespace.output, config_path=config_path)
+        settings = load(root, output=namespace.output, config_path=config_path)
     except (KeyError, OSError, tomllib.TOMLDecodeError) as exc:
         message = exc.args[0] if exc.args else "invalid configuration"
-        fallback = error_settings(Path.cwd(), output=namespace.output)
+        fallback = error_settings(root, output=namespace.output)
         path = getattr(namespace, "_command_path", namespace.command)
         render(command=path, data=None, text="", settings=fallback, error=("config", str(message)))
         return 2
