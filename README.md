@@ -17,7 +17,7 @@ The spec pin is 0.20.0. The [consumer suite](https://github.com/peiman/ckeletin/
 
 ckeletin-py is the Python implementation of the ckeletin spec. It is the frame a bespoke Python CLI starts from. Each requirement's enforcement rung is recorded in `ENFORCEMENT.md` and `conformance-report.json`. A lower rung is a recorded fact. It is not a smaller requirement.
 
-- **The framework updates on its own** — `python -m app update --upstream PATH` replaces `framework/` and leaves `app/` byte for byte
+- **The framework updates on its own** — updates replace `framework/` and refresh `.ckeletin-imported` while keeping `app/` byte for byte
 - **The layers stay apart** — argparse is imported only in `app/commands/`. `app/logic/` returns data and does not print
 - **The check is one command** — `python -m app check` runs local quality checks. Statement coverage of `app` and `framework` has a floor of 85 percent
 - **Tests use pytest** — `unittest.mock` and `pytest_mock` are rejected
@@ -46,7 +46,7 @@ my-app/
 
 **The scaffold** starts a project from this tree. It writes a fresh README, `AGENTS.md`, and changelog, and it does not copy `SHOWCASE.md` or `RESULTS.md`.
 
-**The framework** keeps working: config keys, output, the conformance check, and the update that replaces `framework/` only.
+**The framework** keeps working: config keys, output, the conformance check, and the updater.
 
 ## Built with ckeletin-py? Show it
 
@@ -180,7 +180,24 @@ exits nonzero. Check whether a change took effect before retrying it.
 
 ### Update the framework
 
-Point `--upstream` at a local source checkout that contains the recorded revision. Preview with `python -m app update --upstream PATH --check` and apply with `python -m app update --upstream PATH`. Review and commit the updated framework and import record together. Repeating that revision leaves both in place.
+Start with a clean Git working tree. For a new project, initialize Git and
+commit the generated files, including `.ckeletin-imported`. Replace `PATH`
+with a local ckeletin-py checkout containing both the recorded revision
+and the target. Use the target's full commit ID for `REVISION`. Two commits
+can have the same version.
+
+Inspect the changes, check compatibility in a temporary copy, then apply
+the same revision. Stop if a step fails.
+
+```sh
+python -m app update --upstream PATH --ref REVISION --dry-run
+python -m app update --upstream PATH --ref REVISION --check
+python -m app update --upstream PATH --ref REVISION
+```
+
+Run `python -m app check` and review the diff. The updater leaves `app/`
+alone. If the checks pass, commit `framework/` and `.ckeletin-imported` together.
+An uncommitted import record blocks the next preview.
 
 The default preview compiles `app/` with the candidate framework and runs
 `python -m app --output json catalog` when the entry exists. An existing

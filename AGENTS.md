@@ -44,7 +44,7 @@ only `tests/test_docs.py` can miss a regression elsewhere.
 - `python -m app catalog` prints the command surface.
 - `python -m app conform` checks the conformance report against the mapping.
 - `python -m app release` runs the release gate.
-- `python -m app update --upstream PATH` replaces `framework/` only.
+- Update only in a generated project. Follow its README and commit `framework/` and `.ckeletin-imported` together.
 
 ## Conventions
 
