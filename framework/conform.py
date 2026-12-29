@@ -15,7 +15,7 @@ from framework import require_python
 
 require_python(cli=__name__ == "__main__")
 
-from framework.mapping import CLAIMS
+from framework.mapping import CLAIMS, LOCAL_DECISIONS
 from framework.project import REFERENCE_NAME, is_reference, read_identity
 
 SPEC_FILE = Path(__file__).with_name("spec-requirements.json")
@@ -93,6 +93,11 @@ def validate(root: Path, claims: dict[str, dict] | None = None) -> list[str]:
         errors.append("unknown requirements: " + ", ".join(extra))
     if version != "0.20.0":
         errors.append(f"spec version {version} is not 0.20.0")
+    for decision, _check, coverage, gap in LOCAL_DECISIONS:
+        if coverage not in ("full", "partial", "honor-system"):
+            errors.append(f"{decision}: unknown enforcement coverage {coverage}")
+        if not isinstance(gap, str) or not gap.strip():
+            errors.append(f"{decision}: enforcement gap is not documented")
     for req_id in sorted(claims):
         if req_id not in ids:
             continue
@@ -171,11 +176,26 @@ def enforcement_text(claims: dict[str, dict] | None = None) -> str:
         "These are declarations. Verification requires a run or review for the relevant source.",
         "",
         "Generated from `framework/mapping.py` and `framework/spec-requirements.json`.",
-        "A rung below compile-time is recorded here. The requirement itself is unchanged.",
+        "",
+        "## Python decisions",
+        "",
+        "Coverage describes the limits of each static check. These local rules add no spec requirements.",
+        "",
+        "| Decision | Mechanism | Coverage | Gap |",
+        "| --- | --- | --- | --- |",
+    ]
+    for decision, check, coverage, gap in LOCAL_DECISIONS:
+        anchor = f"{check.__module__.replace('.', '/')}.py::{check.__name__}"
+        lines.append(f"| {decision} | `{anchor}` | {coverage} | {gap} |")
+    lines.extend([
+        "",
+        "## Spec declarations",
+        "",
+        "Status records the declaration. Enforcement names the rung used for that requirement.",
         "",
         "| Requirement | Status | Enforcement | Gap |",
         "| --- | --- | --- | --- |",
-    ]
+    ])
     for req_id in sorted(claims):
         claim = claims[req_id]
         gap = str(claim.get("gap") or "").replace("|", "/")

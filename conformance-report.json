@@ -309,11 +309,11 @@
         "framework/conform.py::enforcement_text"
       ],
       "enforcement_level": "script",
-      "evidence": "framework/conform.py::enforcement_text writes the audit table from framework/mapping.py. framework/conform.py::run_conform fails when that file drifts.",
+      "evidence": "framework/conform.py::enforcement_text lists local decisions from framework/mapping.py separately from spec declarations. framework/conform.py::run_conform rejects changes to the generated audit.",
       "status": "declared",
       "violation_evidence": null,
       "violation_tests": [
-        "tests/test_conform.py::ConformTest.test_report_matches_the_mapping"
+        "tests/test_conform.py::ConformTest.test_release_refuses_drift"
       ]
     },
     "CKSPEC-ENF-005": {
@@ -768,7 +768,7 @@
       "signals": [
         "review-enforcement"
       ],
-      "reason": "review whether stronger enforcement than script is feasible. Whether a decision can be automated is a judgment. The audit table shows what the gate actually runs."
+      "reason": "review whether stronger enforcement than script is feasible. Review which decisions can be automated. A list of checks cannot establish decision coverage."
     },
     {
       "id": "CKSPEC-ENF-002",
@@ -789,7 +789,7 @@
       "signals": [
         "review-enforcement"
       ],
-      "reason": "review whether stronger enforcement than script is feasible. The table is only as current as the last generate. The drift check is the guard."
+      "reason": "review whether stronger enforcement than script is feasible. Drift checks compare the audit with the mapping. Reviewers must identify missing decisions and assess coverage."
     },
     {
       "id": "CKSPEC-ENF-005",
