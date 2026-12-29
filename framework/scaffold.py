@@ -51,6 +51,19 @@ def classify(relative: str) -> str:
     return "upstream-only"
 
 
+FIRST_RUN = f"""Use {PYTHON_REQUIREMENT}. From the project root in a POSIX shell, run each
+command in order. If the version check fails, recreate the environment with
+a supported interpreter before installing dependencies.
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python -B -S -m framework
+python -m pip install -r requirements.txt
+python -m pytest
+```"""
+
+
 def _agents(name: str) -> str:
     return f"""# {name}
 
@@ -67,10 +80,10 @@ This is a Python CLI. Application code is `app/`. The framework tree is `framewo
 
 ## Commands
 
-Use {PYTHON_REQUIREMENT}. Run `python -B -S -m framework` before installing dependencies.
+{FIRST_RUN}
 
 - Build with `python -m compileall -q app framework`.
-- Test with `python -m pytest`.
+- List commands with `python -m app catalog`. Register commands in `command_list()` in `app/commands/surface.py`.
 - Check with `python -m app check`.
 - `python -m app update --upstream PATH` replaces `framework/` only.
 
@@ -83,6 +96,7 @@ Use {PYTHON_REQUIREMENT}. Run `python -B -S -m framework` before installing depe
 
 ## Troubleshooting
 
+- If pytest is missing, activate the environment and repeat the install and test commands above.
 - `python -m app conform` verifies nothing in a derived project and says so.
 - `CKELETIN_NO_UPDATE_NOTICE=1` turns the update notice off. `CI=true` skips it too.
 """
@@ -118,7 +132,7 @@ def init_project(source: Path, dest: Path, name: str) -> list[str]:
     (dest / "CHANGELOG.md").write_text(FRESH_CHANGELOG, encoding="utf-8")
     (dest / "README.md").write_text(
         f"# {name}\n\nApplication code lives in `app/`. The framework lives in `framework/`.\n\n"
-        f"Use {PYTHON_REQUIREMENT}. Run `python -B -S -m framework` before installing dependencies.\n\n"
+        f"{FIRST_RUN}\n\n"
         "## Add an application setting\n\n"
         "Add this table to `ckeletin-project.toml` and read `settings.value(\"app.region\")` in a command. "
         "Use `[defaults]` for existing framework keys. Updates replace `framework/config.py`.\n\n"

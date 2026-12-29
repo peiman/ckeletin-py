@@ -21,6 +21,23 @@ class ScaffoldTest(unittest.TestCase):
         self.assertEqual(classify("conformance-report.json"), "generated-evidence")
         self.assertEqual(classify("RESULTS.md"), "upstream-only")
 
+    def test_generated_guides_prepare_the_first_test_run(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            project = Path(tmp) / "demo"
+            init_project(ROOT, project, "demo")
+            self.assertTrue((project / "requirements.txt").is_file())
+            commands = [
+                "python3 -m venv .venv",
+                ". .venv/bin/activate",
+                "python -B -S -m framework",
+                "python -m pip install -r requirements.txt",
+                "python -m pytest",
+            ]
+            for name in ("AGENTS.md", "README.md"):
+                with self.subTest(name=name):
+                    guide = (project / name).read_text(encoding="utf-8")
+                    self.assertIn("\n".join(commands), guide)
+
     def test_init_drops_upstream_truth(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             dest = Path(tmp) / "demo"
