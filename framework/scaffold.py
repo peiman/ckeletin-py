@@ -64,12 +64,34 @@ python -m pytest
 ```"""
 
 
+UPDATE_GUIDE = """## Update the framework
+
+Start with a clean Git working tree. For a new project, initialize Git and
+commit the generated files, including `.ckeletin-imported`. Replace `PATH`
+with a local ckeletin-py checkout containing both the recorded revision
+and the target. Use the target's full commit ID for `REVISION`. Two commits
+can have the same version.
+
+Inspect the changes, check compatibility in a temporary copy, then apply
+the same revision. Stop if a step fails.
+
+```sh
+python -m app update --upstream PATH --ref REVISION --dry-run
+python -m app update --upstream PATH --ref REVISION --check
+python -m app update --upstream PATH --ref REVISION
+```
+
+Run `python -m app check` and review the diff. The updater leaves `app/`
+alone. If the checks pass, commit `framework/` and `.ckeletin-imported` together.
+An uncommitted import record blocks the next preview."""
+
+
 def _agents(name: str) -> str:
     return f"""# {name}
 
 ## Purpose
 
-This is a Python CLI. Application code is `app/`. The framework tree is `framework/` and an update replaces that tree only.
+This is a Python CLI. Application code is `app/`. The replaceable framework lives in `framework/`.
 
 ## Directory
 
@@ -85,7 +107,8 @@ This is a Python CLI. Application code is `app/`. The framework tree is `framewo
 - Build with `python -m compileall -q app framework`.
 - List commands with `python -m app catalog`. Register commands in `command_list()` in `app/commands/surface.py`.
 - Check with `python -m app check`.
-- `python -m app update --upstream PATH` replaces `framework/` only.
+
+{UPDATE_GUIDE}
 
 ## Conventions
 
@@ -133,6 +156,7 @@ def init_project(source: Path, dest: Path, name: str) -> list[str]:
     (dest / "README.md").write_text(
         f"# {name}\n\nApplication code lives in `app/`. The framework lives in `framework/`.\n\n"
         f"{FIRST_RUN}\n\n"
+        f"{UPDATE_GUIDE}\n\n"
         "## Add an application setting\n\n"
         "Add this table to `ckeletin-project.toml` and read `settings.value(\"app.region\")` in a command. "
         "Use `[defaults]` for existing framework keys. Updates replace `framework/config.py`.\n\n"

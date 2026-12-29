@@ -44,6 +44,51 @@ def full_candidate(upstream: Path) -> None:
 
 
 class UpdateFlowTest(unittest.TestCase):
+    def test_generated_guides_walk_through_a_repeatable_update(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            upstream, project = Path(tmp) / "up", Path(tmp) / "demo"
+            copy_project(upstream)
+            git_init(upstream)
+            commit_all(upstream, "baseline")
+            init_project(upstream, project, "demo")
+            git_init(project)
+            commit_all(project, "new project")
+            marker = "framework/updated.py"
+            (upstream / marker).write_text("# new revision\n", encoding="utf-8")
+            commit_all(upstream, "same version, different revision")
+            revision = run(["git", "rev-parse", "HEAD"], upstream).stdout.strip()
+
+            command = "python -m app update --upstream PATH --ref REVISION"
+            steps = [command + " --dry-run", command + " --check", command]
+            for guide in ("README.md", "AGENTS.md"):
+                text = (project / guide).read_text(encoding="utf-8")
+                self.assertEqual([line for line in text.splitlines()
+                                  if line.startswith("python -m app update")], steps, guide)
+                self.assertIn("commit `framework/` and `.ckeletin-imported` together", text)
+
+            def follow(line):
+                args = [str(upstream) if a == "PATH" else revision if a == "REVISION" else a
+                        for a in line.split()[1:]]
+                return run([sys.executable, *args], project)
+
+            record = project / ".ckeletin-imported"
+            original = record.read_bytes()
+            for step in steps[:2]:
+                result = follow(step)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertFalse((project / marker).exists())
+                self.assertEqual(record.read_bytes(), original)
+            result = follow(steps[2])
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertTrue((project / marker).exists())
+            self.assertIn(revision, record.read_text(encoding="utf-8"))
+            blocked = follow(steps[1])
+            self.assertNotEqual(blocked.returncode, 0)
+            self.assertIn("local import record", blocked.stdout + blocked.stderr)
+            commit_all(project, "upgrade framework and import record")
+            repeat = follow(steps[1])
+            self.assertEqual(repeat.returncode, 0, repeat.stdout + repeat.stderr)
+
     def test_project_option_survives_preview_and_real_update(self):
         with tempfile.TemporaryDirectory() as tmp, temporary_env(CKELETIN_APP_REGION=None):
             upstream, project = Path(tmp) / "up", Path(tmp) / "demo"
