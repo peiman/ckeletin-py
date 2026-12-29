@@ -31,6 +31,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- New projects include the Python environment, dependency installation and first test commands in both generated guides.
+
 - On POSIX, preview and update preserve ordinary file permissions on declared inputs. A project gate can now run an executable helper without losing its veto or treating a required helper as missing.
 
 - Framework updates refuse the reference implementation and reject combining `--dry-run` with `--check` so a requested compatibility check cannot be silently skipped.
