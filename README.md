@@ -153,6 +153,36 @@ from the recorded revision and commit the migration before updating.
 The updated preview checks that the candidate can read every declared
 project option, even when the catalog command never uses it.
 
+### Run two projects side by side
+
+The generated CLI reads its name, version and defaults from the source
+tree that supplied `app`. Paths passed to `--config` and explicit relative
+log paths still start in the caller's directory. To run a particular
+source tree from elsewhere, use its interpreter and select its imports
+explicitly. For example, on macOS or Linux, with `project` set to the
+absolute path of the project, run
+
+```sh
+PYTHONPATH="$project" "$project/.venv/bin/python" -P -m app --output json catalog
+```
+
+By default, every project accepts `CKELETIN_APP_MESSAGE`. To isolate
+one project's settings, add `env_prefix = "CEDAR_"` above the first table
+in `ckeletin-project.toml`. Use uppercase letters, digits and single
+underscores, starting with a letter and ending with an underscore.
+The project now reads `CEDAR_APP_MESSAGE`, `CEDAR_APP_REGION` and
+`CEDAR_APP_LOG_FILE` without falling back to shared settings. Choose a
+distinct prefix for each app. Framework controls such as
+`CKELETIN_NO_UPDATE_NOTICE` keep their names.
+
+For an existing project, update the framework first. The updater leaves
+`app/` and tests alone. In `app/commands/dispatch.py`, use
+`Path(__file__).resolve().parents[2]` as the root for `read_identity`,
+`load` and `error_settings`. Keep `--config` relative to the caller.
+Port the matching CLI tests with this change. Tests that simulate a
+different project should pass its root explicitly. Update any scripts
+that supply settings before opting into a prefix.
+
 ### Find the audit log
 
 For a project named `demo`, look in `$XDG_STATE_HOME/demo/logs/app.log`

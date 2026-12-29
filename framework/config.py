@@ -35,14 +35,28 @@ def get(key: str) -> str:
         raise KeyError(f"unknown config key: {key}") from None
 
 
-def env_name(key: str) -> str:
-    return ENV_PREFIX + key.upper().replace(".", "_")
+def environment_prefix(project: dict) -> str:
+    prefix = project.get("env_prefix", ENV_PREFIX)
+    if not isinstance(prefix, str) or not re.fullmatch(r"[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*_", prefix):
+        raise KeyError("env_prefix must be an uppercase prefix such as CEDAR_")
+    return prefix
+
+
+def env_name(key: str, prefix: str = ENV_PREFIX) -> str:
+    return prefix + key.upper().replace(".", "_")
 
 
 def _read(path: Path) -> dict:
     if not path.is_file():
         return {}
     return tomllib.loads(path.read_text(encoding="utf-8"))
+
+
+def project_environment(root: Path) -> set[str]:
+    """Names of the settings a test subprocess should isolate."""
+    project = _read(root / "ckeletin-project.toml")
+    prefix = environment_prefix(project)
+    return {env_name(key, prefix) for key in REGISTRY | project_options(project)}
 
 
 def _table(document: dict, table: str) -> dict[str, str]:
@@ -68,13 +82,14 @@ def _table(document: dict, table: str) -> dict[str, str]:
 def project_options(project: dict) -> dict[str, str]:
     """Return only the option defaults declared by this project."""
     options = _table(project, "project_options")
-    names = {env_name(key): key for key in REGISTRY}
+    prefix = environment_prefix(project)
+    names = {env_name(key, prefix): key for key in REGISTRY}
     for key in options:
         if not re.fullmatch(r"[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)?", key):
             raise KeyError(f"invalid project option: {key}")
         if key in REGISTRY:
             raise KeyError(f"framework option {key} belongs in [defaults]")
-        env = env_name(key)
+        env = env_name(key, prefix)
         if env in _CONTROL_VARIABLES:
             raise KeyError(f"{env} is reserved for the framework")
         if env in names:
@@ -143,27 +158,36 @@ def load(root: Path, *, output: str | None = None, config_path: Path | None = No
     values.update(options)
     if KEY_APP_LOG_FILE in defaults or KEY_APP_LOG_FILE in options:
         app = None
-    return _apply_overrides(root, values, output, app)
+    return _apply_overrides(root, values, output, app, environment_prefix(project))
 
 
 def error_settings(root: Path, *, output: str | None) -> Settings:
     """Retain the application identity when an explicit config file fails."""
     root = root.resolve()
+    installed = Path(__file__).resolve().parents[1]
+    prefix = ENV_PREFIX
     try:
-        installed = Path(__file__).resolve().parents[1]
-        app, _ = _audit_defaults(installed, _read(installed / "ckeletin-project.toml"))
+        project = _read(installed / "ckeletin-project.toml")
+        prefix = environment_prefix(project)
+        app, _ = _audit_defaults(installed, project)
     except (OSError, ValueError, KeyError):
         app = installed.name or "ckeletin-py"
-    return _apply_overrides(root, dict(REGISTRY), output, app)
+    return _apply_overrides(root, dict(REGISTRY), output, app, prefix)
 
 
-def _apply_overrides(root: Path, values: dict[str, str], output: str | None, app: str | None) -> Settings:
+def _apply_overrides(
+    root: Path, values: dict[str, str], output: str | None, app: str | None, prefix: str,
+) -> Settings:
     for key in values:
-        env = os.environ.get(env_name(key))
+        env = os.environ.get(env_name(key, prefix))
         if env is not None:
             values[key] = env
             if key == KEY_APP_LOG_FILE:
                 app = None
+    if app is None and root == Path(__file__).resolve().parents[1]:
+        # In a CLI, explicit relative paths belong to the caller. Standalone
+        # load(other_workspace) keeps its workspace-relative behavior.
+        values[KEY_APP_LOG_FILE] = str(Path.cwd() / values[KEY_APP_LOG_FILE])
     if output is not None:
         values[KEY_APP_OUTPUT_FORMAT] = output
     return Settings(root=root, values=values, audit_app=app)

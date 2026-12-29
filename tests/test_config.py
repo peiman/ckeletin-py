@@ -8,11 +8,29 @@ import unittest
 from pathlib import Path
 
 from framework.config import KEY_APP_MESSAGE, KEY_APP_OUTPUT_FORMAT, load
+from framework.scaffold import init_project
 from framework.update import replace_framework
 from tests.support import ROOT, run, temporary_env
 
 
 class ConfigTest(unittest.TestCase):
+    def test_project_prefix_is_exclusive(self):
+        with tempfile.TemporaryDirectory() as tmp, temporary_env(
+            CKELETIN_APP_MESSAGE="shared", CEDAR_APP_MESSAGE="cedar", LILAC_APP_MESSAGE="lilac",
+            CKELETIN_APP_REGION="shared", CEDAR_APP_REGION="south", LILAC_APP_REGION=None,
+        ):
+            root = Path(tmp)
+            config = root / "ckeletin-project.toml"
+            for prefix, message, region in (("CEDAR_", "cedar", "south"), ("LILAC_", "lilac", "north")):
+                config.write_text(f'env_prefix = "{prefix}"\n[project_options]\napp.region = "north"\n')
+                settings = load(root)
+                self.assertEqual(settings.value(KEY_APP_MESSAGE), message)
+                self.assertEqual(settings.value("app.region"), region)
+            for invalid in ('""', '"BAD NAME_"', '"LOWER"', '"lower_"', '1'):
+                config.write_text(f'env_prefix = {invalid}\n')
+                with self.assertRaisesRegex(KeyError, "env_prefix"):
+                    load(root)
+
     def test_precedence(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -71,7 +89,8 @@ class ConfigTest(unittest.TestCase):
 
     def test_unknown_project_default_fails(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
+            root = Path(tmp) / "demo"
+            init_project(ROOT, root, "demo")
             (root / "ckeletin-project.toml").write_text(
                 '[defaults]\n"nope" = "x"\n',
                 encoding="utf-8",
@@ -99,14 +118,15 @@ class ConfigTest(unittest.TestCase):
 
     def test_cli_unknown_key_exits(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
+            root = Path(tmp) / "demo"
+            init_project(ROOT, root, "demo")
             (root / "ckeletin-project.toml").write_text(
                 '[defaults]\n"nope" = "x"\n',
                 encoding="utf-8",
             )
             env = dict(**{key: value for key, value in __import__("os").environ.items()})
-            env["PYTHONPATH"] = str(ROOT)
-            proc = run([sys.executable, "-m", "app", "hello"], root, env)
+            env["PYTHONPATH"] = str(root)
+            proc = run([sys.executable, "-m", "app", "--output", "text", "hello"], Path(tmp), env)
         self.assertEqual(proc.returncode, 2)
         self.assertIn("unknown config key: nope", proc.stderr)
 

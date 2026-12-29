@@ -38,10 +38,10 @@ class InProcessCliTest(unittest.TestCase):
             def check(outcome, name, strict, code):
                 for gate in ("conform", "release"):
                     out, err = StringIO(), StringIO()
-                    with chdir(project), redirect_stdout(out), redirect_stderr(err), temporary_env(
+                    with redirect_stdout(out), redirect_stderr(err), temporary_env(
                         CKELETIN_REQUIRE_REFERENCE=str(strict), CKELETIN_APP_LOG_FILE=str(audit)
                     ):
-                        self.assertEqual(main(["--output", "json", gate]), code, out.getvalue())
+                        self.assertEqual(main(["--output", "json", gate], root=project), code, out.getvalue())
                     self.assertEqual(err.getvalue(), "")
                     envelope = json.loads(out.getvalue())
                     self.assertEqual(envelope["status"], "error" if code else "success")
@@ -93,8 +93,8 @@ class InProcessCliTest(unittest.TestCase):
             root = Path(tmp)
             (root / "ckeletin-project.toml").write_text("defaults = [\n", encoding="utf-8")
             err = StringIO()
-            with chdir(root), redirect_stderr(err):
-                code = main(["hello"])
+            with redirect_stderr(err):
+                code = main(["hello"], root=root)
         self.assertEqual(code, 2)
         self.assertTrue(err.getvalue())
 

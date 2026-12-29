@@ -12,6 +12,7 @@ from pathlib import Path
 
 from framework.config import load
 from framework.output import render
+from framework.scaffold import init_project
 from tests.support import ROOT, run
 
 
@@ -214,6 +215,9 @@ class OutputTest(unittest.TestCase):
     def test_bad_config_preserves_environment_mode_and_flag_precedence(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
+            project = root / "cedar"
+            init_project(ROOT, project, "cedar")
+            (project / "ckeletin-project.toml").write_text('name = "cedar"\nenv_prefix = "CEDAR_"\n')
             (root / "bad.toml").write_text("[broken", encoding="utf-8")
             for env_mode, flags, expected in [
                 ("json", [], "json"),
@@ -221,8 +225,8 @@ class OutputTest(unittest.TestCase):
                 ("text", ["--output", "json"], "json"),
             ]:
                 with self.subTest(env_mode=env_mode, flags=flags):
-                    env = {**os.environ, "PYTHONPATH": str(ROOT), "CKELETIN_APP_OUTPUT_FORMAT": env_mode,
-                           "CKELETIN_APP_LOG_FILE": str(root / "error.log")}
+                    env = {**os.environ, "PYTHONPATH": str(project), "CEDAR_APP_OUTPUT_FORMAT": env_mode,
+                           "CEDAR_APP_LOG_FILE": "error.log", "CKELETIN_APP_LOG_FILE": "other.log"}
                     result = run([sys.executable, "-m", "app", *flags, "--config", "bad.toml", "hello"], root, env)
                     self.assertEqual(result.returncode, 2)
                     if expected == "json":
@@ -243,7 +247,7 @@ class OutputTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "opt.toml").write_text(
-                '[options]\n"app.output_format" = "json"\n',
+                '[options]\n"app.output_format" = "json"\napp.message = "hello"\n',
                 encoding="utf-8",
             )
             text = run(

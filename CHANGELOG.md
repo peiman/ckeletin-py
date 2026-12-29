@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Set `env_prefix = "CEDAR_"` above the first table in `ckeletin-project.toml` to isolate application settings. The default remains `CKELETIN_`. Update previews check that candidates honor the selected prefix.
+
 - Applications can declare their own settings in `[project_options]` in `ckeletin-project.toml`. The keys and defaults survive framework updates.
 
 - New projects can declare ordered positional arguments on a command. The parser and JSON catalog share the names, required arguments and choices.
@@ -30,6 +32,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Projects with a named package can choose a source directory and a module to run during framework update previews.
 
 ### Fixed
+
+- A generated CLI now uses the loaded application's name, version and defaults when launched elsewhere. Existing projects should port the dispatcher change described in the README after updating the framework.
 
 - Generated guides now show how to preview and install one exact framework revision and commit its import record so the next update can run.
 

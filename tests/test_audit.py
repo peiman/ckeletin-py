@@ -28,6 +28,9 @@ class AuditTest(unittest.TestCase):
             for name in ("cedar", "lilac"):
                 project = root / name
                 init_project(ROOT, project, name)
+                (project / "VERSION").write_text("1.2.3\n")
+                with (project / "ckeletin-project.toml").open("a") as config:
+                    config.write(f'app.message = "{name}"\n[project_options]\napp.region = "north"\n')
                 env["PYTHONPATH"] = str(project)
                 log = state / name / "logs/app.log"
 
@@ -55,7 +58,16 @@ class AuditTest(unittest.TestCase):
                 foreign = caller / "ckeletin-project.toml"
                 foreign.write_text('name = "other"\n[defaults]\napp.log_file = "other.log"\n')
                 before = log.read_bytes()
-                self.assertEqual(invoke("hello").returncode, 0)
+                (caller / "VERSION").write_text("9.9.9\n")
+                (caller / "local.toml").write_text('[options]\napp.region = "south"\n')
+                self.assertIn(name, invoke("--help").stdout)
+                for command, field, expected in (("hello", "message", name), ("catalog", "name", name),
+                                                 ("version", "version", "1.2.3")):
+                    result = invoke("--output", "json", "--config", "local.toml", command)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertEqual(json.loads(result.stdout)["data"][field], expected)
+                foreign.write_text("[broken")
+                self.assertEqual(invoke().stdout, name + "\n")
                 self.assertFalse((caller / "other.log").exists())
                 self.assertNotEqual(log.read_bytes(), before)
                 foreign.unlink()

@@ -181,7 +181,11 @@ class UpdateTest(unittest.TestCase):
 
 class CliTest(unittest.TestCase):
     def test_cli_prints_the_registry_message(self) -> None:
-        proc = run([sys.executable, "-m", "app"], ROOT)
+        # A project may have its own greeting. Request the stock one explicitly.
+        with tempfile.TemporaryDirectory() as tmp:
+            config = Path(tmp) / "message.toml"
+            config.write_text(f'[options]\napp.message = "{get(KEY_APP_MESSAGE)}"\n')
+            proc = run([sys.executable, "-m", "app", "--config", str(config), "hello"], ROOT)
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertEqual(proc.stdout, "hello\n")
 

@@ -114,6 +114,7 @@ This is a Python CLI. Application code is `app/`. The replaceable framework live
 
 - Declare application settings in `[project_options]` in `ckeletin-project.toml`. For example, add `app.region = "north"` and read `settings.value("app.region")` in the command.
 - Use `[defaults]` to override existing framework keys. Keep `framework/config.py` unchanged.
+- To isolate settings, add `env_prefix = "CEDAR_"` above all tables. Replace `CKELETIN_` with your prefix for settings only.
 - Business logic does not print.
 - Look for `{name}/logs/app.log` under the user state directory. Set `CKELETIN_APP_LOG_FILE` for an explicit path.
 
@@ -161,6 +162,9 @@ def init_project(source: Path, dest: Path, name: str) -> list[str]:
         "Add this table to `ckeletin-project.toml` and read `settings.value(\"app.region\")` in a command. "
         "Use `[defaults]` for existing framework keys. Updates replace `framework/config.py`.\n\n"
         '```toml\n[project_options]\napp.region = "north"\n```\n\n'
+        "To isolate settings, add `env_prefix = \"CEDAR_\"` above all tables in `ckeletin-project.toml`. "
+        "Use a different prefix for each app. It replaces `CKELETIN_` for settings such as "
+        "`CEDAR_APP_REGION` and `CEDAR_APP_LOG_FILE`. Framework controls keep their names.\n\n"
         "## Audit log\n\n"
         f"Look for `{name}/logs/app.log` under `$XDG_STATE_HOME` (default `~/.local/state`) "
         "or `%LOCALAPPDATA%` on Windows. Set `CKELETIN_APP_LOG_FILE` to choose another path. "
