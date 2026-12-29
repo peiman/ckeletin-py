@@ -8,8 +8,11 @@ import unittest
 from copy import deepcopy
 from pathlib import Path
 
+from framework import conform
+from framework.checks.config_keys import find_raw_config_gets
 from framework.checks.gate import coverage_failures, static_failures
-from framework.conform import feedback_for, generate, run_conform
+from framework.checks.thin_commands import LIMIT, find_fat_commands
+from framework.conform import feedback_for, generate, run_conform, write_outputs
 from framework.mapping import CLAIMS
 from framework.release import release_gate
 from tests.support import ROOT, copy_project, temporary_env
@@ -102,6 +105,15 @@ class ConformTest(unittest.TestCase):
         _report, _audit, errors = generate(ROOT, claims)
         self.assertTrue(any("enforcement gap" in item for item in errors))
 
+    def test_local_decision_requires_coverage_and_gap(self) -> None:
+        self.addCleanup(setattr, conform, "LOCAL_DECISIONS", conform.LOCAL_DECISIONS)
+        for coverage, gap, error in (("declared", "Review aliases.", "coverage"), ("partial", " ", "gap")):
+            with self.subTest(coverage=coverage):
+                conform.LOCAL_DECISIONS = (("Use named keys", find_raw_config_gets, coverage, gap),)
+                report, audit, errors = generate(ROOT)
+                self.assertTrue(any(error in item for item in errors), errors)
+                self.assertEqual((report, audit), ("", ""))
+
     def test_feedback_is_generated(self) -> None:
         rows = feedback_for(
             {
@@ -168,6 +180,23 @@ class ConformTest(unittest.TestCase):
             reference = Path(tmp) / "reference"
             copy_project(reference)
             (reference / "ckeletin-project.toml").write_text('role = "implementation"\nname = "ckeletin-py"\n')
+            audit = reference / "ENFORCEMENT.md"
+            audit.unlink(missing_ok=True)
+            self.assertEqual(write_outputs(reference), [])
+            self.assertEqual(release_gate(reference)[0], 0)
+            original = audit.read_text(encoding="utf-8")
+            for check, rule in ((find_raw_config_gets, "get()"), (find_fat_commands, f"{LIMIT} lines")):
+                with self.subTest(check=check.__name__):
+                    rows = [line for line in original.splitlines(keepends=True)
+                            if line.startswith("|") and f"::{check.__name__}" in line and rule in line]
+                    self.assertEqual(len(rows), 1)
+                    self.assertIn("| partial |", rows[0])
+                    audit.write_text(original.replace(rows[0], ""), encoding="utf-8")
+                    code, message = release_gate(reference)
+                    self.assertNotEqual(code, 0)
+                    self.assertIn("drift", message)
+                    audit.write_text(original, encoding="utf-8")
+                    self.assertEqual(release_gate(reference)[0], 0)
             (reference / "conformance-report.json").write_text("stale")
             code, message = release_gate(reference)
             self.assertNotEqual(code, 0)

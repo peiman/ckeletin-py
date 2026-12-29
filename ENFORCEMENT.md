@@ -3,7 +3,19 @@
 These are declarations. Verification requires a run or review for the relevant source.
 
 Generated from `framework/mapping.py` and `framework/spec-requirements.json`.
-A rung below compile-time is recorded here. The requirement itself is unchanged.
+
+## Python decisions
+
+Coverage describes the limits of each static check. These local rules add no spec requirements.
+
+| Decision | Mechanism | Coverage | Gap |
+| --- | --- | --- | --- |
+| Keep framework keys in one registry. Pass named keys to `get()` in `app/`. | `framework/checks/config_keys.py::find_raw_config_gets` | partial | The script flags simple `KEY_*` assignments and literal first arguments to bare `get()` calls. It misses aliases and concatenated keys. |
+| Keep `run*` functions in `app/commands/` within 35 lines. | `framework/checks/thin_commands.py::find_fat_commands` | partial | Length alone cannot tell whether a command contains business logic. Helpers with other names escape the limit. |
+
+## Spec declarations
+
+Status records the declaration. Enforcement names the rung used for that requirement.
 
 | Requirement | Status | Enforcement | Gap |
 | --- | --- | --- | --- |
@@ -28,10 +40,10 @@ A rung below compile-time is recorded here. The requirement itself is unchanged.
 | CKSPEC-CL-005 | declared | script | Exactly one leading Unreleased heading is required. |
 | CKSPEC-CL-006 | declared | honor-system | Rejecting raw commit logs cannot establish review. Review evidence must identify the exact text. |
 | CKSPEC-CL-007 | declared | script | The check validates comparison endpoints without fetching the comparison page. |
-| CKSPEC-ENF-001 | declared | script | Whether a decision can be automated is a judgment. The audit table shows what the gate actually runs. |
+| CKSPEC-ENF-001 | declared | script | Review which decisions can be automated. A list of checks cannot establish decision coverage. |
 | CKSPEC-ENF-002 | declared | script | The ladder is data in the generator. Python does not make the top rung available for imports. |
 | CKSPEC-ENF-003 | declared | script | The gap is a sentence in the mapping. The generator requires it. It does not prove the sentence is the real limit. |
-| CKSPEC-ENF-004 | declared | script | The table is only as current as the last generate. The drift check is the guard. |
+| CKSPEC-ENF-004 | declared | script | Drift checks compare the audit with the mapping. Reviewers must identify missing decisions and assess coverage. |
 | CKSPEC-ENF-005 | declared | script | Completeness is against the vendored id list. A spec release newer than that file is a drift this checkout must pick up on purpose. |
 | CKSPEC-ENF-006 | declared | script | The generator checks that the proof field is present and that the named test exists. It does not re-run every violation test itself. |
 | CKSPEC-ENF-007 | declared | script | The signal is automatic. Acting on it, by changing the spec or the tool, is still a separate decision. |

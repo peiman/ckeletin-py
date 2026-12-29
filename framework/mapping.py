@@ -2,6 +2,26 @@
 
 from __future__ import annotations
 
+from framework.checks.config_keys import find_raw_config_gets
+from framework.checks.thin_commands import LIMIT, find_fat_commands
+
+
+LOCAL_DECISIONS = (
+    (
+        "Keep framework keys in one registry. Pass named keys to `get()` in `app/`.",
+        find_raw_config_gets,
+        "partial",
+        "The script flags simple `KEY_*` assignments and literal first arguments to bare `get()` calls. "
+        "It misses aliases and concatenated keys.",
+    ),
+    (
+        f"Keep `run*` functions in `app/commands/` within {LIMIT} lines.",
+        find_fat_commands,
+        "partial",
+        "Length alone cannot tell whether a command contains business logic. Helpers with other names escape the limit.",
+    ),
+)
+
 
 def claim(
     level: str,
@@ -185,7 +205,7 @@ CLAIMS: dict[str, dict] = {
     "CKSPEC-ENF-001": claim(
         "script",
         "framework/checks/gate.py::static_failures runs the layer, config, command, guide, changelog, and mock checks.",
-        "Whether a decision can be automated is a judgment. The audit table shows what the gate actually runs.",
+        "Review which decisions can be automated. A list of checks cannot establish decision coverage.",
         ["framework/checks/gate.py::static_failures"],
         ["tests/test_conform.py::ConformTest.test_static_gate_passes_here"],
     ),
@@ -205,10 +225,10 @@ CLAIMS: dict[str, dict] = {
     ),
     "CKSPEC-ENF-004": claim(
         "script",
-        "framework/conform.py::enforcement_text writes the audit table from framework/mapping.py. framework/conform.py::run_conform fails when that file drifts.",
-        "The table is only as current as the last generate. The drift check is the guard.",
+        "framework/conform.py::enforcement_text lists local decisions from framework/mapping.py separately from spec declarations. framework/conform.py::run_conform rejects changes to the generated audit.",
+        "Drift checks compare the audit with the mapping. Reviewers must identify missing decisions and assess coverage.",
         ["framework/conform.py::enforcement_text"],
-        ["tests/test_conform.py::ConformTest.test_report_matches_the_mapping"],
+        ["tests/test_conform.py::ConformTest.test_release_refuses_drift"],
     ),
     "CKSPEC-ENF-005": claim(
         "script",
