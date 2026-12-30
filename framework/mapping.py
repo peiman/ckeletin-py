@@ -200,8 +200,8 @@ CLAIMS: dict[str, dict] = {
     ),
     "CKSPEC-ARCH-005": claim(
         "linter", "partial",
-        ".importlinter forbids framework to import app.logic, app.commands, and app.public. framework/checks/layers.py::import_contracts runs it.",
-        "The linter checks static dependencies on the listed layers. Dynamic imports need review.",
+        "framework/checks/layers.py::import_contracts runs Import Linter with .importlinter to reject static dependencies from framework on app.logic, app.commands or app.public.",
+        "Review dynamic imports into those layers. The static graph cannot resolve arbitrary module names supplied at runtime. A literal-name check could catch fixed targets.",
         ["framework/checks/layers.py::import_contracts"],
         ["tests/test_layers.py::LayersTest.test_framework_importing_logic_is_broken"],
     ),
@@ -288,8 +288,8 @@ CLAIMS: dict[str, dict] = {
     ),
     "CKSPEC-ENF-003": claim(
         "script", "partial",
-        "framework/conform.py::validate refuses a claim below compile-time that has no gap text. framework/conform.py::enforcement_text writes those gaps.",
-        "The gap is a sentence in the mapping. The generator requires it. It does not prove the sentence is the real limit.",
+        "framework/conform.py::validate requires gap text for local decisions and all claims except full compile-time coverage. It rejects standalone placeholders in required gaps and supplied checks.",
+        "Review what the tool covers, what people must still check and why. A nonblank sentence can misstate the real limitation.",
         ["framework/conform.py::validate"],
         ["tests/test_conform.py::ConformTest.test_gap_is_required"],
     ),

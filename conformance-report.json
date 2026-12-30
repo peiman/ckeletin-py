@@ -150,7 +150,7 @@
         "framework/checks/layers.py::import_contracts"
       ],
       "enforcement_level": "linter",
-      "evidence": ".importlinter forbids framework to import app.logic, app.commands, and app.public. framework/checks/layers.py::import_contracts runs it.",
+      "evidence": "framework/checks/layers.py::import_contracts runs Import Linter with .importlinter to reject static dependencies from framework on app.logic, app.commands or app.public.",
       "status": "declared",
       "violation_evidence": null,
       "violation_tests": [
@@ -299,7 +299,7 @@
         "framework/conform.py::validate"
       ],
       "enforcement_level": "script",
-      "evidence": "framework/conform.py::validate refuses a claim below compile-time that has no gap text. framework/conform.py::enforcement_text writes those gaps.",
+      "evidence": "framework/conform.py::validate requires gap text for local decisions and all claims except full compile-time coverage. It rejects standalone placeholders in required gaps and supplied checks.",
       "status": "declared",
       "violation_evidence": null,
       "violation_tests": [
@@ -700,7 +700,7 @@
       "signals": [
         "review-enforcement"
       ],
-      "reason": "review whether stronger enforcement than linter is feasible. The linter checks static dependencies on the listed layers. Dynamic imports need review."
+      "reason": "review whether stronger enforcement than linter is feasible. Review dynamic imports into those layers. The static graph cannot resolve arbitrary module names supplied at runtime. A literal-name check could catch fixed targets."
     },
     {
       "id": "CKSPEC-ARCH-006",
@@ -784,7 +784,7 @@
       "signals": [
         "review-enforcement"
       ],
-      "reason": "review whether stronger enforcement than script is feasible. The gap is a sentence in the mapping. The generator requires it. It does not prove the sentence is the real limit."
+      "reason": "review whether stronger enforcement than script is feasible. Review what the tool covers, what people must still check and why. A nonblank sentence can misstate the real limitation."
     },
     {
       "id": "CKSPEC-ENF-004",
