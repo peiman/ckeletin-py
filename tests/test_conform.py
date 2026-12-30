@@ -109,10 +109,54 @@ class ConformTest(unittest.TestCase):
         self.addCleanup(setattr, conform, "LOCAL_DECISIONS", conform.LOCAL_DECISIONS)
         for coverage, gap, error in (("declared", "Review aliases.", "coverage"), ("partial", " ", "gap")):
             with self.subTest(coverage=coverage):
-                conform.LOCAL_DECISIONS = (("Use named keys", find_raw_config_gets, coverage, gap),)
+                conform.LOCAL_DECISIONS = (("Use named keys", "framework/checks/config_keys.py::find_raw_config_gets", coverage, gap),)
                 report, audit, errors = generate(ROOT)
                 self.assertTrue(any(error in item for item in errors), errors)
                 self.assertEqual((report, audit), ("", ""))
+
+    def test_audit_covers_python_decisions_and_spec_enforcement(self):
+        # Independent examples from AGENTS.md, README.md and the quality gate.
+        # Deriving this list from the mapping would hide simultaneous omissions.
+        expected = {
+            "get()": "find_raw_config_gets",
+            "run*": "find_fat_commands",
+            "Python 3.11": "require_python",
+            "project_options": "project_options",
+            "env_prefix": "test_project_prefix_is_exclusive",
+            "caller": "test_two_apps_outside_their_projects",
+            "audit file": "test_refuse_exposed_or_linked_default_without_modifying_it",
+            "late audit": "test_late_audit_failure_never_repeats_output",
+            "audit history": "test_preview_keeps_catalog_out_of_user_history",
+            "package": "test_declared_layout_and_import_path_are_independent",
+            "self-update": "test_reference_cannot_import_even_a_valid_update",
+            "runtime-v1": "test_runtime_update_keeps_checks_external_and_protects_the_installed_tree",
+            "repository inputs": "test_repository_gate_blocks_preview_and_replacement",
+        }
+        _, audit, errors = generate(ROOT)
+        self.assertEqual(errors, [])
+        rows = [line.split("|")[1:-1] for line in audit.splitlines() if line.startswith("| ")]
+        for decision, mechanism in expected.items():
+            hits = [row for row in rows if decision in row[0] and mechanism in row[1]]
+            self.assertEqual(len(hits), 1, decision)
+            self.assertEqual(hits[0][2].strip(), "partial")
+            self.assertTrue(hits[0][3].strip())
+        requirements = json.loads(conform.SPEC_FILE.read_text())["requirements"]
+        for item in requirements:
+            hits = [row for row in rows if item["id"] in row[0] and item["title"] in row[0]]
+            self.assertEqual(len(hits), 1, item["id"])
+            _, mechanism, coverage, gap = hits[0]
+            self.assertIn(coverage.strip(), ("partial", "full", "honor-system"))
+            self.assertTrue(mechanism.strip() and gap.strip())
+
+    def test_audit_rejects_broken_mechanism_and_declaration_as_coverage(self):
+        self.addCleanup(setattr, conform, "LOCAL_DECISIONS", conform.LOCAL_DECISIONS)
+        original = conform.LOCAL_DECISIONS
+        conform.LOCAL_DECISIONS = (("Use keys", "framework/config.py::missing", "partial", "Aliases"),)
+        self.assertIn("missing symbol", " ".join(generate(ROOT)[2]))
+        conform.LOCAL_DECISIONS = original
+        claims = deepcopy(CLAIMS)
+        claims["CKSPEC-ARCH-003"]["coverage"] = "declared"
+        self.assertIn("coverage", " ".join(generate(ROOT, claims)[2]))
 
     def test_feedback_is_generated(self) -> None:
         rows = feedback_for(
