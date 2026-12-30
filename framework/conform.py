@@ -19,6 +19,7 @@ from framework.mapping import CLAIMS, LOCAL_DECISIONS
 from framework.project import REFERENCE_NAME, is_reference, read_identity
 
 SPEC_FILE = Path(__file__).with_name("spec-requirements.json")
+COVERAGE = {"full", "partial", "honor-system"}
 LEVELS = {"compile-time", "structural", "linter", "sast", "script", "test", "ci", "honor-system"}
 ANCHOR = re.compile(
     r"((?:[\w.-]+/)*[\w.-]+\.(?:py|md|toml|json))"
@@ -93,8 +94,17 @@ def validate(root: Path, claims: dict[str, dict] | None = None) -> list[str]:
         errors.append("unknown requirements: " + ", ".join(extra))
     if version != "0.20.0":
         errors.append(f"spec version {version} is not 0.20.0")
-    for decision, _check, coverage, gap in LOCAL_DECISIONS:
-        if coverage not in ("full", "partial", "honor-system"):
+    seen = set()
+    for decision, check, coverage, gap in LOCAL_DECISIONS:
+        if not decision.strip() or decision in seen:
+            errors.append(f"{decision}: empty or repeated decision")
+        seen.add(decision)
+        anchor = ANCHOR.fullmatch(check) if isinstance(check, str) else None
+        if not anchor or not anchor[2]:
+            errors.append(f"{decision}: expected a file::symbol mechanism")
+        elif problem := _resolve(root, *anchor.groups()):
+            errors.append(f"{decision}: {problem}")
+        if coverage not in COVERAGE:
             errors.append(f"{decision}: unknown enforcement coverage {coverage}")
         if not isinstance(gap, str) or not gap.strip():
             errors.append(f"{decision}: enforcement gap is not documented")
@@ -103,6 +113,9 @@ def validate(root: Path, claims: dict[str, dict] | None = None) -> list[str]:
             continue
         claim = claims[req_id]
         level = str(claim.get("enforcement_level", ""))
+        coverage = claim.get("coverage")
+        if coverage not in COVERAGE or (coverage == "honor-system") != (level == "honor-system"):
+            errors.append(f"{req_id}: invalid enforcement coverage {coverage}")
         if level not in LEVELS:
             errors.append(f"{req_id}: unknown enforcement level {level}")
             continue
@@ -179,34 +192,31 @@ def enforcement_text(claims: dict[str, dict] | None = None) -> str:
         "",
         "## Python decisions",
         "",
-        "Coverage describes the limits of each static check. These local rules add no spec requirements.",
+        "These local rules add no spec requirements. Each row names a guard or a test of the decision.",
         "",
         "| Decision | Mechanism | Coverage | Gap |",
         "| --- | --- | --- | --- |",
     ]
     for decision, check, coverage, gap in LOCAL_DECISIONS:
-        anchor = f"{check.__module__.replace('.', '/')}.py::{check.__name__}"
-        lines.append(f"| {decision} | `{anchor}` | {coverage} | {gap} |")
+        lines.append(f"| {decision} | `{check}` | {coverage} | {gap} |")
     lines.extend([
         "",
-        "## Spec declarations",
+        "## Spec decisions",
         "",
-        "Status records the declaration. Enforcement names the rung used for that requirement.",
+        "Coverage describes enforcement of the stated rule. The declaration status lives in conformance-report.json.",
         "",
-        "| Requirement | Status | Enforcement | Gap |",
+        "| Decision | Mechanism | Coverage | Gap |",
         "| --- | --- | --- | --- |",
     ])
-    for req_id in sorted(claims):
+    requirements = json.loads(SPEC_FILE.read_text(encoding="utf-8"))["requirements"]
+    for item in requirements:
+        req_id = item["id"]
         claim = claims[req_id]
+        mechanism = f"{claim['enforcement_level']} — {claim['evidence']}".replace("|", "/")
         gap = str(claim.get("gap") or "").replace("|", "/")
         lines.append(
-            f"| {req_id} | {claim['status']} | {claim['enforcement_level']} | {gap} |"
+            f"| {req_id} {item['title']} | {mechanism} | {claim['coverage']} | {gap} |"
         )
-    lines.extend(["", "## Honor system", ""])
-    for req_id in sorted(claims):
-        claim = claims[req_id]
-        if claim.get("enforcement_level") == "honor-system":
-            lines.append(f"- {req_id}: {claim['gap']}")
     lines.append("")
     return "\n".join(lines)
 
