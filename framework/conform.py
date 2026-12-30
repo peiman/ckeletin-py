@@ -82,6 +82,11 @@ def feedback_for(claims: dict[str, dict]) -> list[dict[str, str | list[str]]]:
     return rows
 
 
+def _documented(value: object) -> bool:
+    """Reject standalone placeholders. Reviewers assess the explanation itself."""
+    return isinstance(value, str) and value.strip().casefold() not in {"", "todo", "tbd", "n/a", "-"}
+
+
 def validate(root: Path, claims: dict[str, dict] | None = None) -> list[str]:
     version, ids = spec_document()
     claims = CLAIMS if claims is None else claims
@@ -106,7 +111,7 @@ def validate(root: Path, claims: dict[str, dict] | None = None) -> list[str]:
             errors.append(f"{decision}: {problem}")
         if coverage not in COVERAGE:
             errors.append(f"{decision}: unknown enforcement coverage {coverage}")
-        if not isinstance(gap, str) or not gap.strip():
+        if not _documented(gap):
             errors.append(f"{decision}: enforcement gap is not documented")
     for req_id in sorted(claims):
         if req_id not in ids:
@@ -119,15 +124,16 @@ def validate(root: Path, claims: dict[str, dict] | None = None) -> list[str]:
         if level not in LEVELS:
             errors.append(f"{req_id}: unknown enforcement level {level}")
             continue
-        if level != "compile-time" and not str(claim.get("gap") or "").strip():
+        if (level != "compile-time" or coverage == "partial") and not _documented(claim.get("gap")):
             errors.append(f"{req_id}: enforcement gap is not documented")
         tests = [str(item) for item in claim.get("violation_tests") or []]
         proof = str(claim.get("violation_evidence") or "")
         if level != "honor-system" and not tests and not proof.strip():
             errors.append(f"{req_id}: enforcement claim has no violation proof")
-        evidence = str(claim.get("evidence") or "")
-        if not _anchors(evidence):
+        evidence = claim.get("evidence")
+        if not _documented(evidence) or not _anchors(evidence):
             errors.append(f"{req_id}: evidence names no file")
+            evidence = ""
         for file, symbol in _anchors(evidence) + _anchors(proof):
             problem = _resolve(root, file, symbol)
             if problem:
@@ -140,8 +146,13 @@ def validate(root: Path, claims: dict[str, dict] | None = None) -> list[str]:
             problem = _resolve(root, found[0][0], found[0][1])
             if problem:
                 errors.append(f"{req_id}: {problem}")
-        for check in claim.get("checks") or []:
-            for file, symbol in _anchors(str(check)):
+        # No checks is a feedback signal. A supplied check must name a mechanism.
+        checks = claim.get("checks") or []
+        if not isinstance(checks, (list, tuple)) or not all(_documented(check) for check in checks):
+            errors.append(f"{req_id}: enforcement mechanism is not documented")
+            continue
+        for check in checks:
+            for file, symbol in _anchors(check):
                 problem = _resolve(root, file, symbol)
                 if problem:
                     errors.append(f"{req_id}: {problem}")

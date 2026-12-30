@@ -102,12 +102,51 @@ class ConformTest(unittest.TestCase):
     def test_gap_is_required(self) -> None:
         claims = deepcopy(CLAIMS)
         claims["CKSPEC-ENF-003"]["gap"] = ""
-        _report, _audit, errors = generate(ROOT, claims)
-        self.assertTrue(any("enforcement gap" in item for item in errors))
+        missing = "CKSPEC-ARCH-005"
+        del claims[missing]["gap"]
+        expected = [missing, "CKSPEC-ENF-003"]
+        for key, gap in zip(sorted(claims), (None, True, 3, {"reason": "pending"}, "  ", " tOdO ", "TbD", "n/a", "-")):
+            claims[key]["gap"] = gap
+            expected.append(key)
+        claims["CKSPEC-ARCH-006"].update(enforcement_level="compile-time", gap="")
+        expected.append("CKSPEC-ARCH-006")
+        report, audit, errors = generate(ROOT, claims)
+        self.assertCountEqual(errors, [f"{key}: enforcement gap is not documented" for key in expected])
+        self.assertEqual((report, audit), ("", ""))
+
+    def test_placeholder_mechanisms(self):
+        claims = deepcopy(CLAIMS)
+        cases = ([" Tbd "], ["TODO"], ["n/A"], ["-"], [None], "check", [" ", "another check"])
+        targets = [f"CKSPEC-AGENT-{number:03d}" for number in range(1, len(cases) + 1)]
+        for key, checks in zip(targets, cases, strict=True):
+            claims[key]["checks"] = checks
+        claims["CKSPEC-ARCH-005"]["evidence"] = " TBD "
+        report, audit, errors = generate(ROOT, claims)
+        for key in targets:
+            self.assertIn(f"{key}: enforcement mechanism is not documented", errors)
+        self.assertIn("CKSPEC-ARCH-005: evidence names no file", errors)
+        self.assertEqual((report, audit), ("", ""))
+
+    def test_gap_text_still_needs_review(self):
+        claims = deepcopy(CLAIMS)
+        # A structural check cannot distinguish these two explanations.
+        claims["CKSPEC-ARCH-005"]["gap"] = "Review needed."
+        claims["CKSPEC-ARCH-002"]["gap"] = "Review dynamic imports. The TODO refers to literal names."
+        claims["CKSPEC-ARCH-001"].update(enforcement_level="structural", checks=[])
+        claims["CKSPEC-ARCH-003"]["checks"] = []
+        claims["CKSPEC-AGENT-004"]["checks"] = []
+        report, _, errors = generate(ROOT, claims)
+        self.assertEqual(errors, [])
+        feedback = {row["id"]: row["signals"] for row in json.loads(report)["feedback"]}
+        for key in ("CKSPEC-ARCH-001", "CKSPEC-ARCH-003", "CKSPEC-AGENT-004"):
+            self.assertIn("missing-check", feedback[key])
 
     def test_local_decision_requires_coverage_and_gap(self) -> None:
         self.addCleanup(setattr, conform, "LOCAL_DECISIONS", conform.LOCAL_DECISIONS)
-        for coverage, gap, error in (("declared", "Review aliases.", "coverage"), ("partial", " ", "gap")):
+        for coverage, gap, error in (
+            ("declared", "Review aliases.", "coverage"), ("partial", " ", "gap"),
+            ("partial", " tBd ", "gap"), ("partial", None, "gap"),
+        ):
             with self.subTest(coverage=coverage):
                 conform.LOCAL_DECISIONS = (("Use named keys", "framework/checks/config_keys.py::find_raw_config_gets", coverage, gap),)
                 report, audit, errors = generate(ROOT)
