@@ -1,4 +1,4 @@
-"""Parse argv and call the command. argparse stays in this module."""
+"""Parse argv and call the command."""
 
 from __future__ import annotations
 
@@ -14,20 +14,35 @@ def add_positionals(parser, command):
         parser.add_argument(arg.name, nargs=None if arg.required else "?", choices=arg.choices or None)
 
 
+def _option(parser, flag):
+    names = [flag.long]
+    if flag.short:
+        names.append("-" + flag.short.lstrip("-"))
+    options = {"choices": flag.choices or None} if flag.takes_value else {"action": "store_true"}
+    return parser.add_argument(*names, required=flag.required, help=flag.description, **options)
+
+
+class _Parser(argparse.ArgumentParser):
+    """argparse also uses this class for each subparser, including nested commands."""
+
+    def __init__(self, **kwargs):
+        from app.commands.surface import GLOBAL_FLAGS
+
+        super().__init__(**kwargs)
+        for option in GLOBAL_FLAGS:
+            # Absent child options must not erase a value already parsed on a parent.
+            _option(self, option).default = argparse.SUPPRESS
+
+
 def build_parser(name, commands):
-    parser = argparse.ArgumentParser(prog=name)
-    parser.add_argument("--output", choices=("text", "json"))
-    parser.add_argument("--config")
+    parser = _Parser(prog=name, description="A ckeletin CLI.")
+    parser.set_defaults(output=None, config=None)
     sub = parser.add_subparsers(dest="command")
     for command in commands:
-        command_parser = sub.add_parser(command.name, help=command.description)
+        command_parser = sub.add_parser(command.name, help=command.description, description=command.description)
         add_positionals(command_parser, command)
         for flag in command.flags:
-            dest = flag.long.lstrip("-").replace("-", "_")
-            if flag.takes_value:
-                command_parser.add_argument(flag.long, dest=dest, required=flag.required, help=flag.description)
-            else:
-                command_parser.add_argument(flag.long, dest=dest, action="store_true", help=flag.description)
+            _option(command_parser, flag)
     return parser
 
 

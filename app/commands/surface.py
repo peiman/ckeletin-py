@@ -18,6 +18,7 @@ class Flag:
     takes_value: bool
     short: str | None = None
     description: str | None = None
+    choices: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -37,7 +38,7 @@ class Command:
 
 
 GLOBAL_FLAGS: tuple[Flag, ...] = (
-    Flag("--output", False, True, description="text or json"),
+    Flag("--output", False, True, description="text or json", choices=("text", "json")),
     Flag("--config", False, True, description="project config file"),
 )
 
