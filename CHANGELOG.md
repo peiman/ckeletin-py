@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- New projects accept `--output` and `--config` on either side of the command. The last explicit value wins. JSON catalogs distinguish help in `parser_exits` and list root-only options in `root_flags` when present. Strict readers must allow these fields and output choices. Framework updates leave existing applications and tests unchanged.
+
 - Set `env_prefix = "CEDAR_"` above the first table in `ckeletin-project.toml` to isolate application settings. The default remains `CKELETIN_`. Update previews check that candidates honor the selected prefix.
 
 - Applications can declare their own settings in `[project_options]` in `ckeletin-project.toml`. The keys and defaults survive framework updates.

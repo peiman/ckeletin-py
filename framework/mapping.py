@@ -152,12 +152,14 @@ CLAIMS: dict[str, dict] = {
     ),
     "CKSPEC-AGENT-006": claim(
         "test", "partial",
-        "app/commands/catalog.py::payload and app/commands/dispatch.py::build_parser use app/commands/surface.py::command_list for commands and positionals. Tests check paths and the first visible long name per parser option, requiredness and value handling. Root options are declared separately.",
-        "Extra catalog flags, aliases, help and flag combinations need separate evidence. The catalog omits optional exclusive_groups and value_count. Flag relationships and total positional counts remain unknown to callers.",
+        "app/commands/catalog.py::payload derives dispatch from the same definitions as app/commands/dispatch.py::build_parser. Tests compare emitted paths, visible long options, requiredness, value handling, root-only options and parser exits in both directions.",
+        "The comparison covers argparse actions with long names. Short-only options, custom actions and aliases need review. The catalog omits optional exclusive_groups and value_count. Flag relationships and total positional counts remain unknown to callers.",
         ["app/commands/catalog.py::payload", "tests/test_catalog.py::CatalogTest.test_catalog_matches_the_command_list"],
         ["tests/test_catalog.py::CatalogTest.test_catalog_matches_the_command_list",
          "tests/test_catalog.py::CatalogTest.test_missing_catalog_command_is_rejected",
-         "tests/test_catalog.py::CatalogTest.test_catalog_flag_belongs_to_its_command"],
+         "tests/test_catalog.py::CatalogTest.test_catalog_flag_belongs_to_its_command",
+         "tests/test_catalog.py::CatalogTest.test_reject_invented_flags_and_parser_exits",
+         "tests/test_catalog.py::CatalogTest.test_parser_only_option_and_restoration"],
     ),
     "CKSPEC-AGENT-007": claim(
         "script", "partial",

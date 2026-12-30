@@ -114,6 +114,19 @@ python3 -m venv .venv
 .venv/bin/python -m app --output json catalog
 ```
 
+Read `data.commands` for operations and `data.global_flags` for options you
+can use before or after a command. For example, `python -m app hello --output json`
+returns the same response as `python -m app --output json hello`. Repeating
+`--output` or `--config` uses the last explicit value. Pass any `root_flags`
+before the command.
+
+Each `parser_exits` row identifies a path, with `[]` for the root. The listed
+`-h` and `--help` controls print help and exit before dispatch, even in JSON
+mode. Use the `version` command for a normal result. This CLI has no
+`--version` switch. Strict readers should allow the optional `parser_exits`
+and `root_flags` fields and `possible_values` on options. Existing projects
+retain their command code and tests across framework updates.
+
 For commands that take positional values, declare them in order on
 `Command` in `app/commands/surface.py`. For example,
 `positionals=(Positional("id"), Positional("style", required=False, choices=("long", "short")))`
