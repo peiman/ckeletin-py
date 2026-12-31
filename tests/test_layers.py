@@ -155,6 +155,71 @@ class LayersTest(unittest.TestCase):
     def test_framework_importing_logic_is_broken(self) -> None:
         self._plant("framework/bad.py", "import app.logic.greeting\n")
 
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._projection(root, ())
+            path = root / "framework/helper.py"
+            path.write_text(
+                "from importlib import import_module\n"
+                "import importlib as lib\n"
+                "from importlib import import_module as load\n"
+                "import_module('app.logic.greeting')\n"
+                "lib.import_module('app.commands')\n"
+                "load(name='app.public')\n"
+                "def lazy():\n"
+                "    return __import__('app.logic')\n",
+                encoding="utf-8",
+            )
+            self.assertEqual(import_contracts(root), [
+                "framework/helper.py:4: forbidden framework import app.logic.greeting",
+                "framework/helper.py:5: forbidden framework import app.commands",
+                "framework/helper.py:6: forbidden framework import app.public",
+                "framework/helper.py:8: forbidden framework import app.logic",
+            ])
+            path.write_text(
+                "import importlib\n"
+                "importlib.import_module('app.logical')\n"
+                "def load(name): return importlib.import_module(name)\n"
+                "def import_module(name): return name\n"
+                "import_module('app.logic')\n"
+                "__import__('app.logic', level=1)\n",
+                encoding="utf-8",
+            )
+            self.assertEqual(import_contracts(root), [])
+
+    def test_shadowed_import_functions_do_not_establish_a_dependency(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._projection(root, ())
+            (root / "framework/helper.py").write_text(
+                "from importlib import import_module as load\n"
+                "def read(load): return load('app.public')\n"
+                "import importlib\n"
+                "importlib = other_loader\n"
+                "importlib.import_module('app.logic')\n"
+                "def __import__(name): return name\n"
+                "__import__('app.commands')\n",
+                encoding="utf-8",
+            )
+            (root / "framework/comprehension.py").write_text(
+                "from importlib import import_module\n"
+                "[import_module('app.logic') for import_module in codecs]\n",
+                encoding="utf-8",
+            )
+            (root / "framework/alias.py").write_text(
+                "from importlib import import_module as load\n"
+                "from codecs import lookup as load\n"
+                "load('app.logic')\n",
+                encoding="utf-8",
+            )
+            (root / "framework/attribute.py").write_text(
+                "import importlib as lib\n"
+                "lib.import_module = lookup\n"
+                "lib.import_module('app.public')\n",
+                encoding="utf-8",
+            )
+            self.assertEqual(import_contracts(root), [])
+
     @staticmethod
     def _projection(project: Path, missing: tuple[str, ...]) -> None:
         # Keep the real contracts, but never remove packages from an application's

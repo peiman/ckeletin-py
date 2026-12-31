@@ -35,6 +35,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `python -m app check` now flags direct calls in `framework/` that import an application layer using a literal absolute name with `importlib.import_module` or `__import__`. Review computed names and ambiguous bindings separately.
+
 - A generated CLI now uses the loaded application's name, version and defaults when launched elsewhere. Existing projects should port the dispatcher change described in the README after updating the framework.
 
 - Generated guides now show how to preview and install one exact framework revision and commit its import record so the next update can run.

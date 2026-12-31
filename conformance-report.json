@@ -150,7 +150,7 @@
         "framework/checks/layers.py::import_contracts"
       ],
       "enforcement_level": "linter",
-      "evidence": "framework/checks/layers.py::import_contracts runs Import Linter with .importlinter to reject static dependencies from framework on app.logic, app.commands or app.public.",
+      "evidence": "framework/checks/layers.py::import_contracts runs Import Linter for static dependencies and checks literal absolute imports via importlib.import_module or __import__ from framework into app.logic, app.commands or app.public.",
       "status": "declared",
       "violation_evidence": null,
       "violation_tests": [
@@ -700,7 +700,7 @@
       "signals": [
         "review-enforcement"
       ],
-      "reason": "review whether stronger enforcement than linter is feasible. Review dynamic imports into those layers. The static graph cannot resolve arbitrary module names supplied at runtime. A literal-name check could catch fixed targets."
+      "reason": "review whether stronger enforcement than linter is feasible. Review computed or relative names, indirect loaders and ambiguous bindings. The syntax tree cannot resolve runtime values. A conflicting binding anywhere in the file suppresses that loader name."
     },
     {
       "id": "CKSPEC-ARCH-006",

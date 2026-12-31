@@ -200,8 +200,8 @@ CLAIMS: dict[str, dict] = {
     ),
     "CKSPEC-ARCH-005": claim(
         "linter", "partial",
-        "framework/checks/layers.py::import_contracts runs Import Linter with .importlinter to reject static dependencies from framework on app.logic, app.commands or app.public.",
-        "Review dynamic imports into those layers. The static graph cannot resolve arbitrary module names supplied at runtime. A literal-name check could catch fixed targets.",
+        "framework/checks/layers.py::import_contracts runs Import Linter for static dependencies and checks literal absolute imports via importlib.import_module or __import__ from framework into app.logic, app.commands or app.public.",
+        "Review computed or relative names, indirect loaders and ambiguous bindings. The syntax tree cannot resolve runtime values. A conflicting binding anywhere in the file suppresses that loader name.",
         ["framework/checks/layers.py::import_contracts"],
         ["tests/test_layers.py::LayersTest.test_framework_importing_logic_is_broken"],
     ),
