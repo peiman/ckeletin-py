@@ -233,6 +233,68 @@ def _project_contracts(copy: Path, absent: set[str]) -> None:
         config.write(stream)
 
 
+def _import_loaders(tree: ast.Module) -> set[str]:
+    """Suppress a name across the file if any scope could bind it to another object."""
+    loaders = {"__import__"}
+    shadowed = set()
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Import, ast.ImportFrom)):
+            for alias in node.names:
+                module = alias.name if alias.asname else alias.name.partition(".")[0]
+                name = alias.asname or module
+                if name == "*":
+                    return set()
+                if isinstance(node, ast.Import) and module == "importlib":
+                    loaders.add(f"{name}.import_module")
+                elif (isinstance(node, ast.ImportFrom) and not node.level
+                      and node.module == "importlib" and alias.name == "import_module"):
+                    loaders.add(name)
+                else:
+                    shadowed.add(name)
+        elif isinstance(node, ast.Name) and isinstance(node.ctx, (ast.Store, ast.Del)):
+            shadowed.add(node.id)
+        elif (isinstance(node, ast.Attribute) and node.attr == "import_module"
+              and isinstance(node.ctx, (ast.Store, ast.Del)) and isinstance(node.value, ast.Name)):
+            shadowed.add(node.value.id)
+        elif isinstance(node, ast.arg):
+            shadowed.add(node.arg)
+        elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef,
+                               ast.ExceptHandler, ast.MatchAs, ast.MatchStar)):
+            shadowed.add(node.name)
+        elif isinstance(node, ast.MatchMapping):
+            shadowed.add(node.rest)
+    return {name for name in loaders if name.partition(".")[0] not in shadowed}
+
+
+def _literal_framework_imports(root: Path) -> list[str]:
+    errors = []
+    for path in python_files(root, "framework"):
+        source = path.read_text(encoding="utf-8")
+        if "import_module" not in source and "__import__" not in source:
+            continue
+        tree = ast.parse(source, filename=str(path))
+        loaders = _import_loaders(tree)
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.Call):
+                continue
+            if isinstance(node.func, ast.Name) and node.func.id == "__import__":
+                level = node.args[4] if len(node.args) > 4 else next(
+                    (kw.value for kw in node.keywords if kw.arg == "level"), None)
+                if level is not None and not (isinstance(level, ast.Constant) and level.value == 0):
+                    continue
+            arg = node.args[0] if node.args else next(
+                (kw.value for kw in node.keywords if kw.arg == "name"), None)
+            if not isinstance(arg, ast.Constant) or not isinstance(arg.value, str):
+                continue
+            top, _, rest = arg.value.partition(".")
+            if top != "app" or rest.partition(".")[0] not in ALLOWED_APP_PACKAGES:
+                continue
+            if ast.unparse(node.func) in loaders:
+                rel = path.relative_to(root).as_posix()
+                errors.append(f"{rel}:{node.lineno}: forbidden framework import {arg.value}")
+    return errors
+
+
 def import_contracts(root: Path) -> list[str]:
     binary = _lint_bin()
     if binary is None:
@@ -259,7 +321,7 @@ def import_contracts(root: Path) -> list[str]:
         if cleanup is not None:
             shutil.rmtree(cleanup, ignore_errors=True)
     if result.returncode == 0:
-        return []
+        return _literal_framework_imports(root)
     return [result.stdout.strip() or result.stderr.strip() or "import contract broken"]
 
 
