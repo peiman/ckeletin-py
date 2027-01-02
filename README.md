@@ -205,12 +205,15 @@ project beside the framework. Two installations with the same name share
 that location. On POSIX, new files use mode `0600` and new log directories
 use `0700`. Windows uses the user profile's inherited permissions.
 
-To choose a different file, set `CKELETIN_APP_LOG_FILE`, supply
-`app.log_file` in the `[options]` table of `--config`, or set it in the
-project's `[defaults]`, in that order of precedence. Explicit relative
-paths still resolve from the working directory. Existing files at explicit
-paths keep their permissions. Updating the framework leaves old logs in
-place. Review who can read them.
+To choose a different file, use your project's environment prefix.
+Set `CKELETIN_APP_LOG_FILE` with the default prefix. With
+`env_prefix = "CEDAR_"`, set `CEDAR_APP_LOG_FILE` instead.
+If the variable is unset, the CLI checks `app.log_file` in the
+`[options]` table of `--config`, then in the project's `[defaults]`.
+
+Explicit relative paths still resolve from the working directory.
+Existing files at explicit paths keep their permissions. Updating the
+framework leaves old logs in place. Review who can read them.
 
 The new updater and test runner isolate their default audit locations.
 During the first upgrade an older updater may still record its catalog
