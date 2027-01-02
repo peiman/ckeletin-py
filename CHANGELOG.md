@@ -82,7 +82,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The layer check now catches static imports between features under `app.logic` and direct third-party dependencies. Group a feature’s own modules in a subpackage.
 
-- Keep test output out of the audit file selected through `CKELETIN_APP_LOG_FILE` when running `check`. The command still records its own result there.
+- Running `check` keeps test output out of the audit file selected through the project's environment variable. The command still records its own result there.
 
 - Configuration errors respect the requested output mode and audit destination from the environment. An explicit output flag still takes precedence.
 
@@ -95,7 +95,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- CLI audit logs default to per-user, per-application state. Existing logs stay where they are. Set `CKELETIN_APP_LOG_FILE` to choose an explicit file. A late write or close failure preserves the delivered result and reports the audit failure on stderr with a nonzero exit.
+- CLI audit logs default to per-user, per-application state. Existing logs stay where they are. To choose a file, set `CKELETIN_APP_LOG_FILE` with the default prefix or `CEDAR_APP_LOG_FILE` with `env_prefix = "CEDAR_"`. A late write or close failure preserves the delivered result and reports the audit failure on stderr with a nonzero exit.
 
 - The conformance report targets spec 0.20.0. CL-001 separates the root changelog check from the review of which history maintainers treat as authoritative.
 
